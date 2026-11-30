@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* font-sans / font-serif utilities use the typefaces loaded in app/layout.js */
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-wordmark), ui-serif, Georgia, serif;
+}
+
+/* brand colours: bg-gold, text-gold, text-navy ... */
+@theme {
+  --color-gold: #c9a44b;
+  --color-gold-light: #d8b765;
+  --color-navy: #0b1428;
+}
+
+* {
+  scroll-behavior: smooth;
+  user-select: none;
+}
+body {
+  overflow-x: hidden;
+  width: 100%;
+}
+body::-webkit-scrollbar {
+  display: none;
+}
+.scroller_none::-webkit-scrollbar {
+  display: none;
+}
+button {
+  cursor: pointer;
+}
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.padding {
+  padding: 1rem;
+}
+@media (min-width: 750px) {
+  .padding {
+    padding: 2.5rem;
+  }
+}
+.cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.h-screen {
+  height: 100vh !important;
+  height: 100svh !important;
+}
+.container{
+  max-width: 1440px;
+  margin-inline: auto;
+}

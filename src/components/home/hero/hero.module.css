@@ -1,10 +1,11 @@
-/* Hero: a two-screen-tall section with the 3D scene pinned behind it. */
+/* Hero: a section one and a half screens tall, with the 3D scene pinned
+   behind it. */
 
 .hero {
   position: relative;
   width: 100%;
-  height: 200vh;
-  height: 200svh;
+  height: 150vh;
+  height: 150svh;
   /* Clips the fixed layers below to this section, so the scene stays pinned
      while the hero is on screen and the next section slides over it. */
   clip-path: inset(0);
@@ -13,13 +14,19 @@
 
 .pin {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* the tall version of the screen height: the canvas keeps one size while a
+     phone's address bar slides in and out, instead of being rebuilt each time
+     (and it is the same size as the footer's, which borrows this scene) */
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
 
 .stage,
-.screenDots,
-.vignette {
+.overlay {
   position: absolute;
   inset: 0;
 }
@@ -33,14 +40,15 @@
   opacity: 1;
 }
 
-/* fine dot screen over the render */
-.screenDots {
-  background-image: radial-gradient(rgba(2, 6, 18, 0.12) 1px, transparent 1.5px);
-  background-size: 4px 4px;
-}
-
-.vignette {
-  background-image: radial-gradient(120% 95% at 55% 50%, transparent 55%, rgba(2, 5, 14, 0.55) 100%);
+/* a vignette and a fine dot screen over the render, painted as one layer so
+   the browser only has one extra full-screen surface to blend each frame */
+.overlay {
+  background-image:
+    radial-gradient(120% 95% at 55% 50%, transparent 55%, rgba(2, 5, 14, 0.55) 100%),
+    radial-gradient(rgba(2, 6, 18, 0.12) 1px, transparent 1.5px);
+  background-size:
+    100% 100%,
+    4px 4px;
 }
 
 /* first screen: whatever is passed to <Hero> as children */
@@ -93,7 +101,7 @@ div.rise {
   pointer-events: none;
 }
 
-/* --- interactive dot grid in the second screen --- */
+/* --- interactive dot grid at the foot of the hero, below the first screen --- */
 
 .dotsWrap {
   position: absolute;
@@ -131,7 +139,6 @@ div.rise {
   margin: -1.0625rem 0 0 -1.0625rem;
   border-radius: 0.25rem;
   background-color: var(--hero-accent);
-  mix-blend-mode: screen;
   opacity: 0.85;
   transform: scale(0);
   transition: transform 0.2s cubic-bezier(0.3, 0.86, 0.36, 0.95);

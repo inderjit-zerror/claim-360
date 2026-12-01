@@ -10,7 +10,7 @@ import * as THREE from "three";
 // At the far end every ribbon rolls up into a coil around a shared axle.
 
 const DEG = Math.PI / 180;
-const STEP = 0.035; // centreline sampling distance, world units
+const STEP = 0.055; // centreline sampling distance, world units
 const THICKNESS = 0.04;
 
 export const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -278,5 +278,37 @@ export function buildLightGeometry(line, seeds) {
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geometry.setAttribute("aSeed", new THREE.BufferAttribute(seed, 3));
   geometry.setIndex(index);
+  return geometry;
+}
+
+// A coarse, invisible copy of the outer face of the first arch, used only for
+// pointer picking. The full ribbon has thousands of triangles and most of it
+// is lost in fog; testing the pointer against this instead costs almost nothing.
+export function buildPickGeometry(line, maxZ = 4.6, stride = 3) {
+  const rows = [];
+  for (let i = 0; i < line.points.length; i += stride) {
+    if (line.points[i].z > maxZ) break;
+    rows.push(i);
+  }
+  const position = new Float32Array(rows.length * 2 * 3);
+  const index = [];
+  const p = new THREE.Vector3();
+  const a = line.width / 2;
+  const b = line.thickness / 2;
+  rows.forEach((i, k) => {
+    for (let e = 0; e < 2; e++) {
+      p.copy(line.points[i])
+        .addScaledVector(line.normals[i], b)
+        .addScaledVector(line.sides[i], e ? a : -a);
+      position[(k * 2 + e) * 3] = p.x;
+      position[(k * 2 + e) * 3 + 1] = p.y;
+      position[(k * 2 + e) * 3 + 2] = p.z;
+    }
+    if (k < rows.length - 1) index.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setIndex(index);
+  geometry.computeBoundingSphere();
   return geometry;
 }

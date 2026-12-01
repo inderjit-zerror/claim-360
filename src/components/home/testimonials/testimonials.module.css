@@ -1,0 +1,70 @@
+/* Testimonials carousel.
+   Every slide sits in the same spot, in the middle of the stage, and is then
+   pushed sideways by whole card widths: 0 for the one being read, -1 and 1
+   for its neighbours, and so on. Changing slide only changes those numbers,
+   so the browser can animate it without laying anything out again. */
+
+.stage {
+  --gap: 1rem;
+  display: grid;
+  justify-items: center;
+  cursor: grab;
+  /* a sideways drag changes slide; up and down still scrolls the page */
+  touch-action: pan-y;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  width: 86vw;
+  filter: blur(0.5rem);
+  opacity: 0.4;
+  transform: translateX(calc(var(--offset) * (100% + var(--gap))));
+  transition:
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease,
+    filter 0.5s ease;
+}
+
+.slide[data-active="true"] {
+  filter: none;
+  opacity: 1;
+}
+
+/* slow devices: blurring a whole card is costly, so the side cards are only
+   faded */
+:global(html[data-tier="low"]) .slide {
+  filter: none;
+  opacity: 0.28;
+}
+
+:global(html[data-tier="low"]) .slide[data-active="true"] {
+  opacity: 1;
+}
+
+/* a slide going round the back, from one end of the row to the other, must
+   not be seen flying across the screen */
+.slide[data-wrap="true"] {
+  transition: none;
+}
+
+@media (min-width: 1024px) {
+  .stage {
+    --gap: 2.47rem;
+  }
+
+  .slide {
+    /* the design's card is 72.7% of the screen, so a slice of the next and
+       the previous card shows either side */
+    width: min(72.7vw, 84rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    transition-duration: 0.01s;
+  }
+}

@@ -2,13 +2,13 @@ import * as THREE from "three";
 import gsap from "gsap";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 
+import HalfBloomPass from "../shared/HalfBloomPass";
+import { LoadWatch, isSoftwareRenderer, markLowTier, pickQuality, saveQuality } from "../shared/quality";
 import { PALETTE, SETTINGS } from "./config";
 import LensPass from "./LensPass";
-import { HUB, RIBBONS, buildCenterline, buildRingLine, buildRibbonGeometry, buildLightGeometry, clamp01, smoothstep } from "./ribbons";
+import { HUB, RIBBONS, buildCenterline, buildRingLine, buildRibbonGeometry, buildLightGeometry, buildPickGeometry, clamp01, smoothstep } from "./ribbons";
 import { ribbonVertexHead, ribbonVertexBody, ribbonFragmentHead, ribbonFragmentBody, lightVertex, lightFragment, dustVertex, dustFragment } from "./shaders";
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -29,6 +29,18 @@ const FLIGHT = [
   [1.0, [-3.6, 5.4, 37.4], [0.1, -2.15, 38.2], [0.62, 0.2, 0.76], [8, 13]],
 ];
 
+// Render quality, best first. The scene starts on the level that suits the
+// device and steps down by itself if frames start taking too long.
+// ratio: cap on the device pixel ratio. pixels: most pixels drawn per frame,
+// whatever the screen size. samples: anti-aliasing samples.
+const QUALITY = [
+  { ratio: 1.5, pixels: 5.0e6, samples: 4, bloom: true, dust: 1 },
+  { ratio: 1.5, pixels: 3.2e6, samples: 2, bloom: true, dust: 1 },
+  { ratio: 1.5, pixels: 2.0e6, samples: 0, bloom: true, dust: 0.7 },
+  { ratio: 1.25, pixels: 1.2e6, samples: 0, bloom: true, dust: 0.5 },
+  { ratio: 1, pixels: 0.7e6, samples: 0, bloom: false, dust: 0.35 },
+];
+
 function mulberry32(seed) {
   let a = seed;
   return () => {
@@ -40,23 +52,26 @@ function mulberry32(seed) {
   };
 }
 
+const spline = (a, b, c, d, t, t2, t3) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
 function catmull(p0, p1, p2, p3, t, out) {
   const t2 = t * t;
   const t3 = t2 * t;
-  const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
-  return out.set(f(p0.x, p1.x, p2.x, p3.x), f(p0.y, p1.y, p2.y, p3.y), f(p0.z, p1.z, p2.z, p3.z));
+  return out.set(spline(p0.x, p1.x, p2.x, p3.x, t, t2, t3), spline(p0.y, p1.y, p2.y, p3.y, t, t2, t3), spline(p0.z, p1.z, p2.z, p3.z, t, t2, t3));
 }
 
 export default class HeroScene {
   /**
-   * @param container     element the canvas fills
+   * @param container     element the canvas fills (expected to be pinned to the viewport)
    * @param scrollElement element whose scroll progress drives the camera
+   * @param frame         optional: show a magnified, off-centre part of the view (see attach)
    */
-  constructor(container, { scrollElement, onReady } = {}) {
+  constructor(container, { scrollElement, frame, onReady } = {}) {
     this.container = container;
     this.scrollElement = scrollElement || container;
+    this.frame = frame || null;
     this.onReady = onReady;
     this.disposed = false;
+    this.running = false;
     this.random = mulberry32(360);
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
@@ -68,15 +83,24 @@ export default class HeroScene {
     this.elapsed = 0;
     this.visible = true;
     this.scroll = 0;
+    this.scrollTop = 0;
+    this.scrollHeight = 1;
     this.pointer = { x: 0, y: 0, inside: false };
     this.look = { x: 0, y: 0 };
     this.hovered = null;
+    this.watch = new LoadWatch();
+    this.gap = 0; // least time between two drawn frames, in ms (0: every frame)
+    this.drawn = 0; // when the last frame was drawn
+    this.probe = false; // time the next drawn frame
 
+    // scratch objects, reused every frame so the loop allocates nothing
     this.tmp = {
       position: new THREE.Vector3(),
       target: new THREE.Vector3(),
       up: new THREE.Vector3(),
+      origin: new THREE.Vector3(),
       matrix: new THREE.Matrix4(),
+      hits: [],
       env: { fog: [0, 0], u: 0 },
     };
 
@@ -88,14 +112,15 @@ export default class HeroScene {
     this.initWind();
     this.initPost();
     this.addEvents();
+    // remembered from earlier in the session, otherwise a guess from what the
+    // device says about itself
+    this.level = Math.min(pickQuality(this.renderer, this.touch), QUALITY.length - 1);
+    // no graphics chip: the processor is drawing this, so show it as a slow
+    // slideshow rather than fight the rest of the page for the processor
+    if (isSoftwareRenderer(this.renderer)) this.gap = 400;
+    if (this.level >= 3) markLowTier();
     this.resize();
-
-    // warm up the shaders, then start
-    this.applyEnvironment(this.applyView(0, this.camera), this.camera);
-    this.renderer.compile(this.scene, this.camera);
-    this.clock = performance.now();
-    this.frame = requestAnimationFrame(this.tick);
-    this.start();
+    this.prepare();
   }
 
   // --- setup ----------------------------------------------------------------
@@ -104,8 +129,7 @@ export default class HeroScene {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     this.renderer.setClearColor(PALETTE.background, 1);
     this.renderer.toneMapping = THREE.ReinhardToneMapping;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, SETTINGS.maxPixelRatio);
-    this.renderer.setPixelRatio(this.pixelRatio);
+    this.pixelRatio = 1;
     const canvas = this.renderer.domElement;
     canvas.style.cssText = "display:block;width:100%;height:100%;";
     this.container.appendChild(canvas);
@@ -164,22 +188,19 @@ export default class HeroScene {
       fog,
     }));
 
-    // One hard light from the left picks out the walls of the ribbons, three
-    // soft panels fill in the valley, the track and the hub.
-    RectAreaLightUniformsLib.init();
+    // One hard light from the left picks out the walls of the ribbons. A dim
+    // sky light and two small lamps (over the track and the hub) fill in the
+    // rest. All of them are cheap to shade.
     this.keyLight = new THREE.DirectionalLight(PALETTE.keyLight, 6);
     this.keyLight.position.set(-87, 30, 20);
-    const valley = new THREE.RectAreaLight(PALETTE.areaLight, 4.4, 0.8, 1.5);
-    valley.position.set(-0.27, -0.97, 5.63);
-    valley.rotation.set(0.21, -2.46, -0.01);
-    const track = new THREE.RectAreaLight(PALETTE.areaLight, 48, 1.7, 1);
-    track.position.set(0, 0.94, 26);
-    track.rotation.set(-1.5, 0, 0);
-    const hub = new THREE.RectAreaLight(PALETTE.areaLight, 5, 2.4, 2.4);
-    hub.position.set(HUB.x - 0.7, HUB.y + 2.4, HUB.z + 0.3);
-    hub.lookAt(HUB);
-    this.lights = [this.keyLight, valley, track, hub].map((light) => ({ light, base: light.intensity }));
-    this.scene.add(this.keyLight, valley, track, hub);
+    const sky = new THREE.HemisphereLight(PALETTE.areaLight, PALETTE.background, 0.22);
+    const track = new THREE.PointLight(PALETTE.areaLight, 46, 17, 2);
+    track.position.set(0, 3.2, 26);
+    const hub = new THREE.PointLight(PALETTE.areaLight, 16, 9, 2);
+    hub.position.set(HUB.x - 0.7, HUB.y + 2.6, HUB.z + 0.3);
+    this.lights = [this.keyLight, sky, track, hub];
+    this.lightBase = this.lights.map((light) => light.intensity);
+    this.scene.add(this.keyLight, sky, track, hub);
   }
 
   initRibbons() {
@@ -189,7 +210,9 @@ export default class HeroScene {
       uCrest: { value: new THREE.Vector4(0.68, 0.24, 10.8, 1.5) },
       uGrain: { value: SETTINGS.grain },
     };
-    this.ribbonMaterial = new THREE.MeshStandardMaterial({ color: PALETTE.ribbon, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+    // Lambert shading: the ribbons are fully matte, so this looks the same as
+    // a physically based material at a fraction of the cost.
+    this.ribbonMaterial = new THREE.MeshLambertMaterial({ color: PALETTE.ribbon, side: THREE.DoubleSide });
     this.ribbonMaterial.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.ribbonUniforms);
       shader.vertexShader = ribbonVertexHead + shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>\n${ribbonVertexBody}`);
@@ -215,6 +238,7 @@ export default class HeroScene {
       fog: false,
     });
 
+    const pickMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     const r = this.random;
     this.ribbons = RIBBONS.map((def) => {
       const line = buildCenterline(def);
@@ -222,19 +246,23 @@ export default class HeroScene {
       const mesh = new THREE.Mesh(buildRibbonGeometry(line), this.ribbonMaterial);
       const strip = new THREE.Mesh(buildLightGeometry(line, [r(), r(), r()]), this.lightMaterial);
       strip.renderOrder = 2;
+      mesh.frustumCulled = false;
       strip.frustumCulled = false;
       holder.add(mesh, strip);
       this.scene.add(holder);
       return {
         def,
         holder,
-        mesh,
+        // never drawn and never added to the scene: it only answers "is the
+        // pointer on this ribbon?", at its resting position
+        pick: def.hover ? new THREE.Mesh(buildPickGeometry(line), pickMaterial) : null,
         lift: 0,
         phase: new THREE.Vector3(r(), r(), r()).multiplyScalar(Math.PI * 2),
         freq: new THREE.Vector3(0.8 + r() * 0.4, 0.8 + r() * 0.4, 0.8 + r() * 0.4),
       };
     });
-    this.pickable = this.ribbons.filter((ribbon) => ribbon.def.hover).map((ribbon) => ribbon.mesh);
+    this.hoverRibbons = this.ribbons.filter((ribbon) => ribbon.def.hover);
+    this.pickMaterial = pickMaterial;
     this.raycaster = new THREE.Raycaster();
   }
 
@@ -277,6 +305,7 @@ export default class HeroScene {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
     geometry.setAttribute("aRand", new THREE.BufferAttribute(rand, 4));
+    this.dustCount = count;
     this.dustMaterial = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -334,29 +363,31 @@ export default class HeroScene {
   }
 
   initPost() {
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-    this.composer = new EffectComposer(this.renderer, target);
-    this.composer.setPixelRatio(this.pixelRatio);
+    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));
 
     this.lensPass = new LensPass(this.scene, this.lensCamera, {
       rimColor: PALETTE.lensRim,
-      before: () => this.applyEnvironment(this.applyView(this.state.uB, this.lensCamera), this.lensCamera),
-      after: () => this.applyEnvironment(this.applyView(this.state.u, this.camera), this.camera),
+      before: () => this.applyEnvironment(this.applyView(this.state.uB, this.lensCamera)),
+      after: () => this.applyEnvironment(this.applyView(this.state.u, this.camera)),
     });
     this.composer.addPass(this.lensPass);
 
     const { strength, radius, threshold } = SETTINGS.bloom;
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), strength, radius, threshold);
+    this.bloomPass = new HalfBloomPass(new THREE.Vector2(1, 1), strength, radius, threshold);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
   }
 
   addEvents() {
     this.onPointerMove = (event) => {
-      const rect = this.container.getBoundingClientRect();
-      this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      // touch has no hover: a finger that scrolled past must not leave a ribbon raised
+      if (event.pointerType === "touch") {
+        this.pointer.inside = false;
+        return;
+      }
+      this.pointer.x = (event.clientX / this.width) * 2 - 1;
+      this.pointer.y = -(event.clientY / this.height) * 2 + 1;
       this.pointer.inside = Math.abs(this.pointer.x) <= 1 && Math.abs(this.pointer.y) <= 1;
     };
     this.onPointerLeave = () => {
@@ -365,25 +396,137 @@ export default class HeroScene {
     this.onVisibility = () => {
       this.clock = performance.now();
     };
+    this.onMeasure = () => this.measureScroll();
     window.addEventListener("pointermove", this.onPointerMove, { passive: true });
+    window.addEventListener("load", this.onMeasure);
     document.documentElement.addEventListener("pointerleave", this.onPointerLeave);
     document.addEventListener("visibilitychange", this.onVisibility);
 
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(() => {
+      this.resize();
+      this.measureScroll();
+    });
     this.resizeObserver.observe(this.container);
+    this.resizeObserver.observe(this.scrollElement);
     this.intersectionObserver = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
+      if (this.visible) this.clock = performance.now();
     });
     this.intersectionObserver.observe(this.scrollElement);
   }
 
-  start() {
+  // Compile every shader in the background first, so the page never freezes
+  // while the scene warms up, then join the shared animation loop.
+  async prepare() {
+    this.applyEnvironment(this.applyView(0, this.camera));
+    try {
+      // compile for the off-screen target the scene is really drawn to
+      this.renderer.setRenderTarget(this.composer.renderTarget1);
+      await this.renderer.compileAsync(this.scene, this.camera);
+    } catch {
+      // older browsers: the shaders simply compile on the first frame instead
+    }
+    if (this.disposed) return;
+    this.renderer.setRenderTarget(null);
+    this.lensPass.warmUp(this.renderer);
+    this.measureScroll();
+    this.clock = performance.now();
+    this.running = true;
+    // gsap's ticker is the one loop the whole page shares (smooth scrolling
+    // and the cursor run on it too), so everything moves on the same frame
+    gsap.ticker.add(this.tick);
     if (this.reducedMotion) {
       this.state.intro = 1;
     } else {
       gsap.to(this.state, { intro: 1, duration: SETTINGS.introDuration, ease: "power4.out", delay: 0.2 });
     }
     this.onReady?.();
+  }
+
+  // --- moving house ----------------------------------------------------------
+
+  /**
+   * Move the whole scene into another pinned container. This is how the
+   * footer shows the hero's scene: one scene, one canvas, carried to whichever
+   * of the two is on screen, instead of a second copy using memory.
+   *
+   * @param container     the new element for the canvas to fill
+   * @param scrollElement the element whose scroll progress now drives the camera
+   * @param frame         { zoom, x, y }: magnify the picture `zoom` times and put
+   *                      what was its centre at x, y of the screen (0..1 each).
+   *                      Leave it out for the normal, centred view.
+   */
+  attach(container, { scrollElement, frame } = {}) {
+    if (this.disposed) return;
+
+    // drop out of any fly-through, straight back to the arches
+    this.holding = false;
+    const s = this.state;
+    gsap.killTweensOf(s, "u,uB,lens,rate,wind,dust,hold");
+    Object.assign(s, { u: 0, uB: 0, lens: 0, rate: 0, wind: 0, dust: 1, hold: 0 });
+    if (this.lensPass.enabled) this.lensPass.end();
+    this.hovered = null;
+
+    this.resizeObserver.disconnect();
+    this.intersectionObserver.disconnect();
+    this.container = container;
+    this.scrollElement = scrollElement || container;
+    this.frame = frame || null;
+    container.appendChild(this.renderer.domElement);
+    this.resizeObserver.observe(this.container);
+    this.resizeObserver.observe(this.scrollElement);
+    this.intersectionObserver.observe(this.scrollElement);
+
+    this.width = 0; // so resize() runs even though the size is probably the same
+    this.resize();
+    this.measureScroll();
+    // start where the scroll already is, rather than gliding there
+    this.scroll = this.touch ? 0 : clamp01((window.scrollY - this.scrollTop) / this.scrollHeight);
+    this.visible = true;
+    this.clock = performance.now();
+  }
+
+  // --- quality --------------------------------------------------------------
+
+  setQuality(index) {
+    this.level = Math.min(Math.max(index, 0), QUALITY.length - 1);
+    this.watch.reset();
+    if (this.level >= 3) markLowTier(); // a device this slow gets the light page too
+    if (this.width) this.applyQuality();
+  }
+
+  // Sizes the drawing buffers for the current level and screen.
+  applyQuality() {
+    const level = QUALITY[this.level];
+    const fit = Math.sqrt(level.pixels / (this.width * this.height));
+    this.pixelRatio = Math.max(0.5, Math.min(window.devicePixelRatio || 1, level.ratio, fit));
+    // dense screens hide jagged edges on their own
+    const samples = this.pixelRatio > 1.25 ? Math.min(level.samples, 2) : level.samples;
+    if (this.composer.renderTarget1.samples !== samples) {
+      this.composer.reset(new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }));
+    }
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(this.width, this.height, false);
+    this.composer.setPixelRatio(this.pixelRatio);
+    this.composer.setSize(this.width, this.height);
+    this.bloomPass.enabled = level.bloom;
+    this.dust.geometry.setDrawRange(0, Math.floor(this.dustCount * level.dust));
+  }
+
+  // Called with the time one frame really took (see LoadWatch in
+  // shared/quality.js). Too heavy: step the quality down. Already at the
+  // lightest level: draw the scene less often than the screen refreshes, so
+  // the rest of the page keeps its frame rate.
+  judge(ms) {
+    const drop = this.watch.cost(ms);
+    if (!drop) return;
+    if (this.level < QUALITY.length - 1) {
+      this.setQuality(this.level + drop);
+      saveQuality(this.level);
+    } else if (this.gap < 48) {
+      this.gap = this.gap ? 48 : 30; // every second frame, then every third
+      this.watch.reset();
+    }
   }
 
   // --- sizing ---------------------------------------------------------------
@@ -401,14 +544,29 @@ export default class HeroScene {
     const baseTan = Math.tan(THREE.MathUtils.degToRad(SETTINGS.fov / 2));
     const tan = Math.min(Math.max(baseTan, (baseTan * 1.25) / aspect), Math.tan(THREE.MathUtils.degToRad(13)));
     this.fov = THREE.MathUtils.radToDeg(Math.atan(tan)) * 2;
+    this.fovScale = 1 / (2 * tan);
 
+    this.camera.aspect = this.lensCamera.aspect = aspect;
+    this.camera.fov = this.lensCamera.fov = this.fov;
+    const frame = this.frame;
     for (const camera of [this.camera, this.lensCamera]) {
-      camera.aspect = aspect;
-      camera.fov = this.fov;
+      if (frame) {
+        // draw only a window of a picture `zoom` times larger than the screen
+        camera.setViewOffset(width * frame.zoom, height * frame.zoom, width * (frame.zoom / 2 - frame.x), height * (frame.zoom / 2 - frame.y), width, height);
+      } else {
+        camera.clearViewOffset();
+      }
       camera.updateProjectionMatrix();
     }
-    this.renderer.setSize(width, height, false);
-    this.composer.setSize(width, height);
+    this.applyQuality();
+  }
+
+  // Where the scroll section sits on the page. Measured when the layout
+  // changes, so the loop itself never has to ask the browser for layout.
+  measureScroll() {
+    const rect = this.scrollElement.getBoundingClientRect();
+    this.scrollTop = rect.top + window.scrollY;
+    this.scrollHeight = Math.max(rect.height, 1);
   }
 
   // --- camera ---------------------------------------------------------------
@@ -433,7 +591,6 @@ export default class HeroScene {
     camera.position.copy(position);
     camera.quaternion.setFromRotationMatrix(matrix.lookAt(position, target, up));
     camera.parent.updateMatrixWorld(true);
-    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
 
     const s = smoothstep(0, 1, t);
     env.fog[0] = lerp(k1.fog[0], k2.fog[0], s);
@@ -442,7 +599,7 @@ export default class HeroScene {
     return env;
   }
 
-  applyEnvironment(env, camera) {
+  applyEnvironment(env) {
     const t = this.elapsed;
     const u = env.u;
     // the fog breathes a little, which keeps the still frame alive
@@ -464,13 +621,13 @@ export default class HeroScene {
   // --- interaction ----------------------------------------------------------
 
   press() {
-    if (this.disposed || this.holding) return;
+    if (this.disposed || this.holding || !this.running) return;
     const s = this.state;
     gsap.killTweensOf(s, "u,uB,lens,rate,wind,dust,hold");
     if (this.lensPass.enabled) {
       // pressed again mid-transition: carry on from where the lens camera is
       s.u = s.uB;
-      this.lensPass.enabled = false;
+      this.lensPass.end();
     }
     this.holding = true;
     this.hovered = null;
@@ -506,39 +663,80 @@ export default class HeroScene {
       delay: 0.3,
       duration: 1.75,
       ease: "power2.out",
-      onStart: () => {
-        this.lensPass.enabled = true;
-      },
+      onStart: () => this.lensPass.begin(),
       onComplete: () => {
         gsap.killTweensOf(s, "u,uB");
         s.u = s.uB;
-        this.lensPass.enabled = false;
+        this.lensPass.end();
         gsap.to(s, { u: 0, duration: 1.2, ease: "power2.out" });
       },
     });
   }
 
+  // How far along the pointer ray this ribbon's pick strip is, or -1 for a miss.
+  hitDistance(ribbon) {
+    const hits = this.tmp.hits;
+    hits.length = 0;
+    ribbon.pick.raycast(this.raycaster, hits);
+    let nearest = -1;
+    for (let i = 0; i < hits.length; i++) {
+      if (nearest < 0 || hits[i].distance < nearest) nearest = hits[i].distance;
+    }
+    return nearest;
+  }
+
+  // Which ribbon is under the pointer. Each ribbon is tested where it is
+  // currently drawn. The one already raised is also tested where it rests,
+  // so rising out from under a still pointer does not make it drop again.
   updateHover() {
     if (!this.pointer.inside || this.holding || this.state.u > 0.002) {
       this.hovered = null;
       return;
     }
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObjects(this.pickable, false)[0];
-    this.hovered = hit ? this.ribbons.find((ribbon) => ribbon.mesh === hit.object) : null;
+    const ray = this.raycaster.ray;
+    const origin = this.tmp.origin.copy(ray.origin);
+    let best = null;
+    let bestDistance = Infinity;
+    for (const ribbon of this.hoverRibbons) {
+      // moving the ray back by the ribbon's offset is the same as moving the ribbon
+      ray.origin.copy(origin).sub(ribbon.holder.position);
+      let distance = this.hitDistance(ribbon);
+      if (distance < 0 && ribbon === this.hovered) {
+        ray.origin.copy(origin);
+        distance = this.hitDistance(ribbon);
+      }
+      if (distance >= 0 && distance < bestDistance) {
+        best = ribbon;
+        bestDistance = distance;
+      }
+    }
+    ray.origin.copy(origin);
+    this.hovered = best;
   }
 
   // --- loop -----------------------------------------------------------------
 
-  tick = (now) => {
+  tick = () => {
     if (this.disposed) return;
-    this.frame = requestAnimationFrame(this.tick);
-    const dt = Math.min((now - this.clock) / 1000, 0.05);
+    const now = performance.now();
+    const ms = now - this.clock;
     this.clock = now;
-    if (!this.visible || document.hidden || dt <= 0) return;
+    if (!this.visible || document.hidden || ms <= 0) return;
+    if (this.watch.frame(ms)) this.probe = true;
+    // on a struggling device the scene is drawn less often than the screen refreshes
+    if (now - this.drawn < this.gap) return;
+    const dt = Math.min((now - this.drawn) / 1000, 0.05);
+    this.drawn = now;
     this.elapsed += dt;
     this.update(dt);
     this.composer.render(dt);
+    // the release transition draws the scene twice for a moment; do not judge by it
+    if (this.probe && !this.lensPass.enabled) {
+      this.probe = false;
+      this.renderer.getContext().finish(); // wait until the frame is really drawn
+      this.judge(performance.now() - now);
+    }
   };
 
   update(dt) {
@@ -550,8 +748,7 @@ export default class HeroScene {
 
     // scroll: 0 at the top of the hero, 1 once its bottom edge reaches the
     // top of the screen. Touch screens skip it, the page just scrolls.
-    const rect = this.scrollElement.getBoundingClientRect();
-    const progress = this.touch ? 0 : clamp01(-rect.top / Math.max(rect.height, 1));
+    const progress = this.touch ? 0 : clamp01((window.scrollY - this.scrollTop) / this.scrollHeight);
     this.scroll += (progress - this.scroll) * damp(SETTINGS.scrollEase, dt);
     const drift = this.scroll * (1 - s.hold) * motion;
 
@@ -561,42 +758,42 @@ export default class HeroScene {
     this.look.x += (this.pointer.x * reach - this.look.x) * ease;
     this.look.y += (this.pointer.y * reach - this.look.y) * ease;
 
-    for (const rig of [this.rig, this.lensRig]) {
-      rig.rotation.set(this.look.y, this.look.x + drift * SETTINGS.scrollTurn, 0);
-      rig.position.set(drift * SETTINGS.scrollShift, (1 - s.intro) * SETTINGS.introDrop - drift * SETTINGS.scrollDrop, 0);
-    }
+    const turn = this.look.x + drift * SETTINGS.scrollTurn;
+    const shift = drift * SETTINGS.scrollShift;
+    const drop = (1 - s.intro) * SETTINGS.introDrop - drift * SETTINGS.scrollDrop;
+    this.rig.rotation.set(this.look.y, turn, 0);
+    this.rig.position.set(shift, drop, 0);
+    this.lensRig.rotation.set(this.look.y, turn, 0);
+    this.lensRig.position.set(shift, drop, 0);
 
-    // ribbons: idle float plus hover lift
+    // ribbons: a slow sideways drift, and the one under the pointer rises
     const amplitude = SETTINGS.floatAmplitude * motion;
     const ft = t * SETTINGS.floatSpeed;
-    for (const ribbon of this.ribbons) {
-      if (!ribbon.def.hover) continue;
+    const easeIn = damp(SETTINGS.hoverEaseIn, dt);
+    const easeOut = damp(SETTINGS.hoverEaseOut, dt);
+    for (let i = 0; i < this.hoverRibbons.length; i++) {
+      const ribbon = this.hoverRibbons[i];
       const hovered = ribbon === this.hovered;
-      const goal = hovered ? SETTINGS.hoverLift : 0;
-      ribbon.lift += (goal - ribbon.lift) * damp(hovered ? SETTINGS.hoverEaseIn : SETTINGS.hoverEaseOut, dt);
-      if (Math.abs(ribbon.lift) < 1e-4 && !hovered) ribbon.lift = 0;
-      ribbon.holder.position.set(
-        Math.sin(ft * ribbon.freq.x + ribbon.phase.x) * amplitude,
-        Math.sin(ft * ribbon.freq.y + ribbon.phase.y) * amplitude + ribbon.lift,
-        Math.sin(ft * ribbon.freq.z + ribbon.phase.z) * amplitude
-      );
+      ribbon.lift += ((hovered ? SETTINGS.hoverLift : 0) - ribbon.lift) * (hovered ? easeIn : easeOut);
+      if (!hovered && ribbon.lift < 1e-4) ribbon.lift = 0;
+      ribbon.holder.position.set(Math.sin(ft * ribbon.freq.x + ribbon.phase.x) * amplitude, ribbon.lift, Math.sin(ft * ribbon.freq.z + ribbon.phase.z) * amplitude);
     }
-    for (const spinner of this.spinners) spinner.mesh.rotation.x += spinner.speed * dt * motion;
+    for (let i = 0; i < this.spinners.length; i++) this.spinners[i].mesh.rotation.x += this.spinners[i].speed * dt * motion;
 
     // lights shimmer slightly out of phase with each other
-    this.lights.forEach((entry, i) => {
+    for (let i = 0; i < this.lights.length; i++) {
       const phase = i * 1.7;
-      entry.light.intensity = entry.base * (0.86 + 0.14 * Math.sin(t * 0.6 + phase) * Math.cos(t * 1.1 + phase * 0.5));
-    });
+      this.lights[i].intensity = this.lightBase[i] * (0.86 + 0.14 * Math.sin(t * 0.6 + phase) * Math.cos(t * 1.1 + phase * 0.5));
+    }
 
-    this.applyEnvironment(this.applyView(s.u, this.camera), this.camera);
+    this.applyEnvironment(this.applyView(s.u, this.camera));
     this.updateHover();
 
     this.lightMaterial.uniforms.uTime.value = t;
     this.lightMaterial.uniforms.uIntensity.value = 2.6 * s.intro; // no pulses before the arches are revealed
     this.dustMaterial.uniforms.uTime.value = t;
     this.dustMaterial.uniforms.uOpacity.value = s.dust * s.intro;
-    this.dustMaterial.uniforms.uScale.value = (this.height * this.pixelRatio) / (2 * Math.tan(THREE.MathUtils.degToRad(this.fov / 2)));
+    this.dustMaterial.uniforms.uScale.value = this.height * this.pixelRatio * this.fovScale * (this.frame ? this.frame.zoom : 1);
     this.dust.visible = s.dust > 0.002;
     this.windMaterial.opacity = s.wind * 0.5 * smoothstep(0.26, 0.38, s.u) * (1 - 0.7 * smoothstep(0.84, 1, s.u));
     this.wind.visible = this.windMaterial.opacity > 0.002;
@@ -606,9 +803,10 @@ export default class HeroScene {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    cancelAnimationFrame(this.frame);
+    gsap.ticker.remove(this.tick);
     gsap.killTweensOf(this.state);
     window.removeEventListener("pointermove", this.onPointerMove);
+    window.removeEventListener("load", this.onMeasure);
     document.documentElement.removeEventListener("pointerleave", this.onPointerLeave);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.resizeObserver.disconnect();
@@ -617,7 +815,8 @@ export default class HeroScene {
     this.scene.traverse((object) => {
       object.geometry?.dispose();
     });
-    [this.ribbonMaterial, this.lightMaterial, this.dustMaterial, this.windMaterial].forEach((material) => material.dispose());
+    this.hoverRibbons.forEach((ribbon) => ribbon.pick.geometry.dispose());
+    [this.ribbonMaterial, this.lightMaterial, this.dustMaterial, this.windMaterial, this.pickMaterial].forEach((material) => material.dispose());
     this.backdrop.dispose();
     this.lensPass.dispose();
     this.bloomPass.dispose();

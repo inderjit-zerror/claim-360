@@ -1,0 +1,313 @@
+/* "How it works" steps: a dark panel that slides up over the sphere.
+   Phones and tablets get a plain list. From 1024px the panel is several
+   screens tall and its content stays pinned while the steps change. */
+
+.section {
+  --edge: 1.25rem; /* space left and right of the content */
+  --gold: #c9a44b;
+  position: relative;
+  z-index: 10;
+  /* laid over the end of the section above, like the white panel earlier */
+  margin-top: -2rem;
+  border-radius: 2rem 2rem 0 0;
+  overflow: clip;
+  background-color: #08101f;
+  /* the faint dot screen from the design */
+  background-image: radial-gradient(rgba(150, 175, 255, 0.045) 1px, transparent 1.4px);
+  background-size: 4px 4px;
+  /* a hairline along the top edge and a soft shadow thrown on the sphere
+     behind, so the panel reads as a sheet lying over it */
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.07),
+    0 -1.5rem 4rem rgba(3, 8, 16, 0.55);
+  color: #fff;
+}
+
+.stage {
+  padding: 4.5rem var(--edge) 5rem;
+}
+
+.counter,
+.line {
+  display: none;
+}
+
+.steps {
+  display: grid;
+  gap: 4rem;
+}
+
+.media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 363 / 274;
+  border-radius: 0.9rem;
+  background-color: #0b1428;
+}
+
+.body {
+  margin-top: 1.6rem;
+}
+
+/* step number above each title (the list layout only) */
+.number {
+  margin-bottom: 0.7rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.number span {
+  color: #a9b3c6;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Placeholder shown until a step's photo is added: navy with soft arcs and
+   the step number. */
+.art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 88% 8%, rgba(201, 164, 75, 0.3), transparent 60%),
+    radial-gradient(80% 110% at 6% 100%, rgba(58, 99, 216, 0.45), transparent 62%),
+    linear-gradient(135deg, #0b1428 0%, #13264d 58%, #0c1a36 100%);
+}
+
+.art::before {
+  position: absolute;
+  right: -14%;
+  bottom: -72%;
+  width: 80%;
+  aspect-ratio: 1;
+  border: 2.6rem solid rgba(58, 99, 216, 0.3);
+  border-bottom-color: transparent;
+  border-left-color: rgba(201, 164, 75, 0.45);
+  border-radius: 50%;
+  content: "";
+}
+
+.art span {
+  position: absolute;
+  top: 1.6rem;
+  left: 2rem;
+  color: rgba(255, 255, 255, 0.16);
+  font-size: 5rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* --- pinned layout --- */
+
+@media (min-width: 1024px) {
+  .section {
+    --edge: 4rem;
+    /* one screen for the pinned content, plus the scrolling each step takes */
+    height: calc(100svh + var(--steps) * 65vh);
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100vh;
+    height: 100svh;
+    align-items: center;
+    overflow: clip;
+    padding: 0;
+  }
+
+  .inner {
+    position: relative;
+    width: 100%;
+  }
+
+  /* the list becomes two halves: every step's text shares the left cell
+     and every picture the right one, so they lie on top of each other */
+  .steps {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 0;
+  }
+
+  .step {
+    display: contents;
+  }
+
+  .number {
+    display: none;
+  }
+
+  /* --- text --- */
+
+  .body {
+    grid-area: 1 / 1;
+    max-width: 28.65rem;
+    margin: 0 4rem 0 calc(var(--edge) + 9.86rem);
+    transition:
+      opacity 0.5s ease,
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .step[data-state="next"] .body,
+  .step[data-state="past"] .body {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .step[data-state="next"] .body {
+    transform: translateY(2rem);
+  }
+
+  .step[data-state="past"] .body {
+    transform: translateY(-2rem);
+  }
+
+  /* the incoming text waits for the outgoing one to clear */
+  .step[data-state="active"] .body {
+    transition-delay: 0.18s;
+  }
+
+  /* --- pictures: a deck of cards ---
+     The next card waits below the screen, a little oversized. When its step
+     comes it slides up into place, and the card it covers shrinks back and
+     lifts, so its top edge stays visible behind. */
+
+  .media {
+    z-index: var(--order);
+    grid-area: 1 / 2;
+    justify-self: end;
+    /* fills its half of the screen, as in the design, but never so tall
+       that it crowds a short window */
+    width: min(100% - 6.2rem - var(--edge), 64svh * 363 / 274);
+    margin-right: var(--edge);
+    transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .media::after {
+    position: absolute;
+    inset: 0;
+    background-color: #08101f;
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+  }
+
+  .step[data-state="next"] .media {
+    transform: translateY(100vh) scale(calc(1 + var(--depth) * 0.05));
+  }
+
+  .step[data-state="past"] .media {
+    transform: translateY(calc(var(--depth) * -3vh)) scale(calc(1 - var(--depth) * 0.05));
+  }
+
+  .step[data-state="past"] .media::after {
+    opacity: calc(0.35 + var(--depth) * 0.15);
+  }
+
+  /* --- step number --- */
+
+  .counter {
+    position: absolute;
+    top: 50%;
+    left: var(--edge);
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 2.083rem;
+    font-weight: 500;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+
+  .digits {
+    display: block;
+    height: 1em;
+    overflow: hidden;
+  }
+
+  /* a column of all the numbers, moved up one line per step */
+  .roll {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc(var(--active) * -100% / var(--steps)));
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .roll span {
+    display: block;
+    height: 1em;
+  }
+
+  .total {
+    color: #a9b3c6;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  /* --- gold line --- */
+
+  .line {
+    --progress: 0;
+    /* never quite empty, so it always reads as a line with a dot */
+    --length: calc(0.04 + var(--progress) * 0.96);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: 0.25rem;
+    height: 22.9rem;
+    margin: -11.45rem 0 0 -0.125rem;
+  }
+
+  /* the stretch still to come */
+  .line::before {
+    position: absolute;
+    inset: 0;
+    border-radius: 1rem;
+    background-color: rgba(255, 255, 255, 0.06);
+    content: "";
+  }
+
+  .fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 1rem;
+    background-color: var(--gold);
+    transform: scaleY(var(--length));
+    transform-origin: top;
+  }
+
+  /* as tall as the line, so moving it by a share of its own height puts the
+     dot at the end of the gold part */
+  .head {
+    position: absolute;
+    inset: 0;
+    transform: translateY(calc(var(--length) * 100%));
+  }
+
+  .dot {
+    position: absolute;
+    top: -0.5rem;
+    left: 50%;
+    width: 1rem;
+    height: 1rem;
+    margin-left: -0.5rem;
+    border-radius: 50%;
+    background-color: var(--gold);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .media,
+  .media::after,
+  .roll {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+}

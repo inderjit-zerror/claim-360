@@ -1,0 +1,57 @@
+/* Placeholder shown in a card until its photo is added: navy with soft arcs
+   that echo the ribbons in the hero. */
+.art {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 90% at 88% 8%, rgba(201, 164, 75, 0.34), transparent 60%),
+    radial-gradient(80% 110% at 6% 100%, rgba(58, 99, 216, 0.5), transparent 62%),
+    linear-gradient(135deg, #0b1428 0%, #13264d 58%, #0c1a36 100%);
+}
+
+.art::before,
+.art::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+}
+
+.art::before {
+  right: -12%;
+  bottom: -70%;
+  width: 78%;
+  aspect-ratio: 1;
+  border: 2.6rem solid rgba(58, 99, 216, 0.34);
+  border-bottom-color: transparent;
+  border-left-color: rgba(201, 164, 75, 0.5);
+}
+
+.art::after {
+  right: 14%;
+  bottom: -88%;
+  width: 78%;
+  aspect-ratio: 1;
+  border: 2.6rem solid rgba(35, 74, 203, 0.4);
+  border-bottom-color: transparent;
+  border-left-color: rgba(216, 183, 101, 0.3);
+}
+
+.art[data-variant="1"] {
+  transform: scaleX(-1);
+}
+
+.art[data-variant="2"]::before {
+  right: 30%;
+}
+
+.art[data-variant="2"]::after {
+  right: -24%;
+}
+
+.art[data-variant="3"] {
+  transform: scaleX(-1);
+}
+
+.art[data-variant="3"]::before {
+  bottom: -58%;
+}

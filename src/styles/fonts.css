@@ -1,3 +1,15 @@
+/*
+  Root font size. Everything on the site is sized in rem, so this one value
+  sets the scale of the whole site.
+
+  - Phones and tablets (below 1024px): fixed at 14px.
+  - Desktop: rises very gently with the screen, 12.4px at 1024px wide,
+    13.3px at 1440px, 14.4px at 1920px, and never above 16px. Big monitors
+    get more room, not oversized text.
+
+  To make the whole site a little bigger or smaller on desktop, change the
+  10.12px below (each 1px moves everything by about 7%).
+*/
 html,
 body {
   font-size: 14px;
@@ -6,21 +18,9 @@ body {
   font-display: swap;
 }
 
-@media (min-width: 750px) {
+@media (min-width: 1024px) {
   html,
   body {
-    font-size: 0.94vw;
-  }
-}
-@media (min-width: 1440px) {
-  html,
-  body {
-    font-size:1vw;
-  }
-}
-@media (min-width: 2500px) {
-  html,
-  body {
-    font-size:18px;
+    font-size: clamp(12.4px, calc(0.223vw + 10.12px), 16px);
   }
 }

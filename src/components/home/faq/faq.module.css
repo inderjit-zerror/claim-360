@@ -1,0 +1,92 @@
+/* FAQ accordion.
+   An answer opens by growing a grid row from 0 to its natural height. The
+   browser works out that height itself, so no script has to measure it.
+
+   The opening answer and the closing one use the same time and the same
+   curve, so the questions between and below them glide in one movement
+   instead of being pulled two ways. */
+
+.panel {
+  /* a gentle start and a long, soft landing */
+  --time: 0.62s;
+  --curve: cubic-bezier(0.45, 0.05, 0.15, 1);
+  display: grid;
+  grid-template-rows: 0fr;
+  /* hidden from keyboards and screen readers while shut; the switch waits
+     for the closing animation to finish */
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--time) var(--curve),
+    visibility 0s linear var(--time);
+}
+
+.panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The words fade rather than move: text that slides while its row is also
+   changing height shimmers. Out quickly on closing, in a little late on
+   opening, once there is room for it. */
+.answer {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.panel[data-open="true"] .answer {
+  opacity: 1;
+  transition: opacity 0.5s ease 0.16s;
+}
+
+/* plus sign: two thin bars. The upright one lies down when the answer is
+   open, which leaves a minus. */
+.plus {
+  position: relative;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  margin-right: 0.3rem;
+  color: #555f72;
+}
+
+.plus::before,
+.plus::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  border-radius: 1px;
+  background-color: currentColor;
+  content: "";
+  transition: transform 0.62s cubic-bezier(0.45, 0.05, 0.15, 1);
+}
+
+.plus::after {
+  transform: rotate(90deg);
+}
+
+.plus[data-open="true"]::after {
+  transform: rotate(0deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    --time: 0.01s;
+  }
+
+  .answer,
+  .panel[data-open="true"] .answer,
+  .plus::before,
+  .plus::after {
+    transition-duration: 0.01s;
+    transition-delay: 0s;
+  }
+}

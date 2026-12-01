@@ -1,0 +1,117 @@
+/* Footer: dark, with the hero's 3D ribbon scene pinned behind it. */
+
+.footer {
+  position: relative;
+  z-index: 0;
+  background-color: #08101f;
+  color: #fff;
+  /* Clips the fixed layers below to the footer, so the scene shows here and
+     nowhere else. */
+  clip-path: inset(0);
+}
+
+/* on the home page the footer starts under the rounded bottom corners of the
+   white section above it */
+.footer[data-tuck="true"] {
+  margin-top: -1.4rem;
+  padding-top: 1.4rem;
+}
+
+.pin {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* the tall version of the screen height, so the canvas keeps one size
+     while a phone's address bar slides in and out */
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.stage,
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.stage {
+  opacity: 0;
+  transition: opacity 1.2s ease-out;
+}
+
+.stage[data-ready="true"] {
+  opacity: 1;
+}
+
+/* keeps the left side dark and calm for the text, and sinks the corners */
+.overlay {
+  background-image:
+    linear-gradient(90deg, rgba(8, 16, 31, 0.96) 0%, rgba(8, 16, 31, 0.9) 30%, rgba(8, 16, 31, 0.5) 58%, rgba(8, 16, 31, 0.28) 100%),
+    radial-gradient(120% 100% at 60% 45%, transparent 55%, rgba(3, 7, 18, 0.6) 100%),
+    radial-gradient(rgba(2, 6, 18, 0.14) 1px, transparent 1.5px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    4px 4px;
+}
+
+/* --- office photos: the city name appears on hover --- */
+
+.office {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 134 / 88;
+  border-radius: 0.55rem;
+  background-color: #0e1a30;
+}
+
+.office img {
+  transition:
+    filter 0.5s ease,
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.city {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(0.4rem);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.office:hover img,
+.office:focus-visible img {
+  filter: blur(0.35rem) brightness(0.62);
+  transform: scale(1.08);
+}
+
+.office:hover .city,
+.office:focus-visible .city {
+  opacity: 1;
+  transform: none;
+}
+
+/* touch screens have no hover: the name sits on the photo all the time */
+@media (hover: none) {
+  .office img {
+    filter: brightness(0.72);
+  }
+
+  .city {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office img,
+  .city {
+    transition-duration: 0.01s;
+  }
+}

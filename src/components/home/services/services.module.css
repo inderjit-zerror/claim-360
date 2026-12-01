@@ -1,0 +1,238 @@
+/* Services section: a dark panel with the 3D glass sphere pinned behind it. */
+
+.section {
+  --edge: 1.25rem; /* space left and right of the content */
+  --card-height: 31rem;
+  --icon-top: 13.6rem;
+  --copy-inset: 1.9rem;
+  position: relative;
+  z-index: 0;
+  /* tucked under the rounded bottom of the white section above */
+  margin-top: -2rem;
+  padding-top: 2rem;
+  background-color: var(--orb-background);
+  color: #fff;
+  /* Clips the fixed layers below to this section, so the sphere stays put
+     while the section is on screen and never shows anywhere else. */
+  clip-path: inset(0);
+}
+
+@media (min-width: 1024px) {
+  .section {
+    --edge: 3.74rem;
+    --card-height: 35.4rem;
+    --icon-top: 16rem;
+    --copy-inset: 3.06rem;
+  }
+}
+
+.pin {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* the tall version of the screen height, so the canvas does not have to be
+     resized every time a phone's address bar slides away */
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.stage,
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.stage {
+  opacity: 0;
+  transition: opacity 1.2s ease-out;
+}
+
+.stage[data-ready="true"] {
+  opacity: 1;
+}
+
+/* a soft vignette over the render, so the corners sink into the dark */
+.overlay {
+  background-image: radial-gradient(120% 100% at 50% 50%, transparent 58%, rgba(3, 8, 16, 0.6) 100%);
+}
+
+/* --- carousel --- */
+
+.track {
+  display: flex;
+  gap: 0.81rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  flex: 0 0 auto;
+  width: min(28.87rem, 82vw);
+  scroll-snap-align: start;
+}
+
+.card {
+  position: relative;
+  display: block;
+  height: var(--card-height);
+  overflow: hidden;
+  border-radius: 1rem;
+  background-color: rgba(255, 255, 255, 0.055);
+  /* frosted glass: the sphere shows through as soft blobs of colour */
+  -webkit-backdrop-filter: blur(2.6rem);
+  backdrop-filter: blur(2.6rem);
+  outline: none;
+  text-align: center;
+  transition: background-color 0.45s ease;
+}
+
+/* slow devices: frosted glass is the costliest thing on the page, so the
+   cards turn into plain dark panels instead */
+.section[data-lite="true"] .card,
+:global(html[data-tier="low"]) .card {
+  background-color: rgba(20, 29, 42, 0.9);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.card:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
+}
+
+.icon,
+.copy,
+.more {
+  position: absolute;
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 0.45s ease,
+    opacity 0.45s ease;
+}
+
+.icon {
+  top: var(--icon-top);
+  left: 50%;
+  width: 7.15rem;
+  height: 7.15rem;
+  margin: -3.575rem 0 0 -3.575rem;
+}
+
+/* the stroke stays hairline thin at any size */
+.icon * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 0.18rem;
+}
+
+.copy {
+  right: var(--copy-inset);
+  bottom: 3.55rem;
+  left: var(--copy-inset);
+  color: #a9b7ce;
+}
+
+.more {
+  right: 0;
+  bottom: 3.45rem;
+  left: 0;
+  opacity: 0;
+  transform: translateY(0.9rem);
+}
+
+/* pointer on the card: the text lifts and brightens, the link appears */
+.card:hover .icon,
+.card:focus-visible .icon {
+  transform: translateY(-1.43rem);
+}
+
+.card:hover .copy,
+.card:focus-visible .copy {
+  color: #fff;
+  transform: translateY(-2.87rem);
+}
+
+.card:hover .more,
+.card:focus-visible .more {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.08s;
+}
+
+.section[data-lite="true"] .card:hover,
+.section[data-lite="true"] .card:focus-visible,
+:global(html[data-tier="low"]) .card:hover,
+:global(html[data-tier="low"]) .card:focus-visible {
+  background-color: rgba(26, 37, 54, 0.92);
+}
+
+/* touch screens have no hover, so every card shows its link */
+@media (hover: none) {
+  .card .icon {
+    transform: translateY(-1.43rem);
+  }
+
+  .card .copy {
+    color: #dfe7f3;
+    transform: translateY(-2.87rem);
+  }
+
+  .card .more {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- gold dot under the "How it works" text --- */
+
+/* its colour comes from the text colour set on the element */
+.dot {
+  position: relative;
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.dot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: currentColor;
+  content: "";
+  animation: servicesPulse 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+
+@keyframes servicesPulse {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon,
+  .copy,
+  .more {
+    transition-duration: 0.01s;
+  }
+
+  .dot::after {
+    animation: none;
+    opacity: 0;
+  }
+}

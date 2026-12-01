@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { PALETTE, SETTINGS } from "./hero/config";
 import HeroDots from "./hero/HeroDots";
+import { leaveScene, sceneIn, showSceneIn } from "./hero/sharedScene";
 import styles from "./hero/hero.module.css";
 
 const RING_RADIUS = 71; // in the 150 x 150 cursor viewBox
@@ -11,11 +12,11 @@ const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const INTERACTIVE = "a, button, input, select, textarea, label, [role='button'], [data-hero-cursor-hide]";
 
 /**
- * Two-screen-tall hero. The 3D scene stays pinned behind it and the camera
+ * Hero, one and a half screens tall. The 3D scene stays pinned behind it and the camera
  * sinks and turns as the page scrolls; the next section slides up over it.
  *
  * children   content for the first screen (laid over the scene)
- * dots       show the interactive dot grid in the second screen
+ * dots       show the interactive dot grid at the foot of the hero
  * holdCursor show the click-and-hold ring and enable the fly-through
  */
 const Hero = ({ children, dots = true, holdCursor = true }) => {
@@ -27,28 +28,34 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
 
   useEffect(() => {
     const root = rootRef.current;
+    const stage = stageRef.current;
     const cursor = cursorRef.current;
     const progress = progressRef.current;
-    let scene = null;
-    let cancelled = false;
 
-    // three.js is loaded on demand so it stays out of the first bundle
-    import("./hero/HeroScene")
-      .then(({ default: HeroScene }) => {
-        if (cancelled) return;
-        scene = new HeroScene(stageRef.current, { scrollElement: root, onReady: () => setReady(true) });
-      })
-      .catch((error) => {
-        console.warn("Hero scene could not start:", error);
-      });
+    // The 3D scene is shared with the footer (see hero/sharedScene.js), so the
+    // hero asks for it each time it comes near the screen. The first time,
+    // that also downloads three.js: on demand, and only once the browser has
+    // a quiet moment, so the text and navbar never wait for it.
+    let idle = 0;
+    const cancelIdle = () => (window.cancelIdleCallback ? window.cancelIdleCallback(idle) : window.clearTimeout(idle));
+    const ask = () => showSceneIn(stage, { scrollElement: root, onReady: () => setReady(true) });
+    const nearby = new IntersectionObserver(
+      ([entry]) => {
+        cancelIdle();
+        if (!entry.isIntersecting) return;
+        idle = window.requestIdleCallback ? window.requestIdleCallback(ask, { timeout: 1200 }) : window.setTimeout(ask, 150);
+      },
+      { rootMargin: "50% 0px" }
+    );
+    nearby.observe(root);
+    const leave = () => {
+      nearby.disconnect();
+      cancelIdle();
+      leaveScene(stage);
+    };
 
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (!holdCursor || !finePointer || !cursor) {
-      return () => {
-        cancelled = true;
-        scene?.dispose();
-      };
-    }
+    if (!holdCursor || !finePointer || !cursor) return leave;
 
     // --- click-and-hold cursor ---
     const pointer = { x: 0, y: 0 };
@@ -60,8 +67,12 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
 
     const follow = () => {
       if (!moved) return;
-      position.x += (pointer.x - position.x) * 0.2;
-      position.y += (pointer.y - position.y) * 0.2;
+      const dx = pointer.x - position.x;
+      const dy = pointer.y - position.y;
+      // it has caught up with the pointer: nothing to move until the pointer does
+      if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return;
+      position.x += dx * 0.2;
+      position.y += dy * 0.2;
       setX(position.x);
       setY(position.y);
     };
@@ -86,7 +97,7 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       root.dataset.holding = "true";
       cursor.dataset.holding = "true";
       cursor.dataset.visible = "true";
-      scene?.press();
+      sceneIn(stage)?.press();
       gsap.killTweensOf(progress);
       gsap.fromTo(progress, { strokeDashoffset: CIRCUMFERENCE }, { strokeDashoffset: 0, duration: SETTINGS.holdDuration, ease: "none" });
     };
@@ -96,7 +107,7 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       holding = false;
       root.dataset.holding = "false";
       cursor.dataset.holding = "false";
-      scene?.release();
+      sceneIn(stage)?.release();
       gsap.killTweensOf(progress);
       gsap.to(progress, { strokeDashoffset: CIRCUMFERENCE, duration: 0.6, ease: "power3.out" });
     };
@@ -115,7 +126,7 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
     gsap.ticker.add(follow);
 
     return () => {
-      cancelled = true;
+      leave();
       root.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerdown", startHold);
       root.removeEventListener("pointerleave", onLeave);
@@ -124,7 +135,6 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       window.removeEventListener("blur", endHold);
       gsap.ticker.remove(follow);
       gsap.killTweensOf(progress);
-      scene?.dispose();
     };
   }, [holdCursor]);
 
@@ -135,17 +145,16 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       data-holding="false"
       style={{ backgroundColor: PALETTE.background, "--hero-accent": PALETTE.accent }}
     >
-      {/* pinned layers: the 3D scene, a fine dot screen and a vignette */}
+      {/* pinned layers: the 3D scene, then a vignette and fine dot screen over it */}
       <div className={styles.pin} aria-hidden>
         <div ref={stageRef} className={styles.stage} data-ready={ready} />
-        <div className={styles.screenDots} />
-        <div className={styles.vignette} />
+        <div className={styles.overlay} />
       </div>
 
       {/* first screen: hero content goes here */}
       <div className={`${styles.screen} ${styles.hideOnHold}`}>{children}</div>
 
-      {/* second screen */}
+      {/* the half screen below the first one */}
       {dots ? (
         <div className={`${styles.dotsWrap} ${styles.hideOnHold}`}>
           <HeroDots />

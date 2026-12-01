@@ -2,7 +2,7 @@ import Button from "@/components/common/Button";
 import styles from "./hero/hero.module.css";
 
 // slightly smaller on phones so both buttons fit on one row
-const PHONE_BUTTON = "max-[749px]:h-[3.4rem] max-[749px]:px-[1.2rem] max-[749px]:text-[1.1rem]";
+const PHONE_BUTTON = "max-lg:h-[3.4rem] max-lg:px-[1.2rem] max-lg:text-[1.1rem]";
 
 // Each piece fades up in turn; --i sets its place in the queue.
 const rise = (i) => ({ className: styles.rise, style: { "--i": i } });
@@ -13,8 +13,8 @@ const rise = (i) => ({ className: styles.rise, style: { "--i": i } });
  */
 const HeroContent = () => {
   return (
-    <div className="flex h-full flex-col justify-end gap-[2rem] px-[1.25rem] pb-[2.75rem] text-white min-[750px]:flex-row min-[750px]:items-end min-[750px]:justify-between min-[750px]:pb-[6.1rem] min-[750px]:pl-[3.5rem] min-[750px]:pr-[4rem]">
-      <h1 className="text-[2.7rem] font-medium leading-[1.125] tracking-[-0.02em] min-[750px]:text-[4.444rem]">
+    <div className="flex h-full flex-col justify-end gap-[2rem] px-[1.25rem] pb-[2.75rem] text-white lg:flex-row lg:items-end lg:justify-between lg:pb-[6.1rem] lg:pl-[3.5rem] lg:pr-[4rem]">
+      <h1 className="text-[2.7rem] font-medium leading-[1.125] tracking-[-0.02em] sm:text-[3.4rem] lg:text-[length:min(calc(2.083vw_+_32px),88px)]">
         <span {...rise(0)}>Your forgotten</span>
         <span {...rise(1)}>
           <span className="text-gold">investments</span> deserve
@@ -22,8 +22,8 @@ const HeroContent = () => {
         <span {...rise(2)}>a second chance.</span>
       </h1>
 
-      <div className="min-[750px]:w-[31.2rem] min-[750px]:shrink-0">
-        <p {...rise(3)} className={`${styles.rise} text-[1.15rem] leading-[1.48] text-white/75 min-[750px]:text-[1.25rem]`}>
+      <div className="lg:w-[30.5rem] lg:shrink-0">
+        <p {...rise(3)} className={`${styles.rise} text-[1.15rem] leading-[1.48] text-white/75 lg:text-[1.22rem]`}>
           Claim 360 helps investors, families and NRIs recover shares and dividends from IEPF, regularise old certificates and handle every document with expert guidance and transparent
           updates at each step.
         </p>

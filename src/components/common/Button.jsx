@@ -8,11 +8,13 @@ const VARIANTS = {
   glass: "border border-white/[0.16] bg-white/[0.11] text-white hover:bg-white/[0.2]",
   white: "bg-white text-navy hover:bg-gold",
   navy: "bg-navy text-white hover:bg-[#16264a]",
+  // white with a hairline border, for white backgrounds
+  outline: "border border-[#e4e7ec] bg-white text-navy hover:border-[#d9d2bd] hover:bg-[#f6f1e2]",
 };
 
 /**
  * Pill button. Renders a link when `href` is given, otherwise a <button>.
- * variant: "gold" (default) | "glass" | "white" | "navy"
+ * variant: "gold" (default) | "glass" | "white" | "navy" | "outline"
  */
 const Button = ({ href, variant = "gold", className = "", children, ...rest }) => {
   const classes = `${BASE} ${VARIANTS[variant] ?? VARIANTS.gold} ${className}`;

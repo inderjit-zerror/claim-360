@@ -16,11 +16,27 @@ const ICONS = {
       <path d="m9 11.8 2.1 2.1 3.9-4" />
     </>
   ),
+  // a bank: a pediment on four columns
+  bank: (
+    <>
+      <path d="M12 2.2 4 7.5h16L12 2.2z" />
+      <path d="M6 10.6v8M10 10.6v8M14 10.6v8M18 10.6v8" />
+      <path d="M3 21.8h18" />
+    </>
+  ),
   database: (
     <>
       <ellipse cx="12" cy="5" rx="8.5" ry="3" />
       <path d="M3.5 5v14c0 1.66 3.8 3 8.5 3s8.5-1.34 8.5-3V5" />
       <path d="M3.5 12c0 1.66 3.8 3 8.5 3s8.5-1.34 8.5-3" />
+    </>
+  ),
+  // a globe: the equator and one meridian
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20" />
+      <path d="M12 2c2.6 2.7 4 6.2 4 10s-1.4 7.3-4 10c-2.6-2.7-4-6.2-4-10s1.4-7.3 4-10z" />
     </>
   ),
   search: (
@@ -39,6 +55,14 @@ const ICONS = {
       <path d="M4.3 21a2 2 0 0 0 1.7 1h12a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v3.5" />
       <circle cx="5.5" cy="14" r="3" />
       <path d="m9.5 18-1.9-1.9" />
+    </>
+  ),
+  // the letters "in", drawn in outline
+  linkedin: (
+    <>
+      <circle cx="5.2" cy="4.9" r="2.2" />
+      <rect x="2.9" y="8.9" width="4.6" height="12.4" />
+      <path d="M10.3 8.9h4.2v1.5c.7-1.1 1.9-1.8 3.2-1.8 2.3 0 3.6 1.7 3.6 4.4v8.3h-4.2v-6.9c0-1.1-.5-1.7-1.3-1.7s-1.3.6-1.3 1.7v6.9h-4.2z" />
     </>
   ),
 };

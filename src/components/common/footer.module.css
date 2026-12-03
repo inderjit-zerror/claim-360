@@ -10,8 +10,8 @@
   clip-path: inset(0);
 }
 
-/* on the home page the footer starts under the rounded bottom corners of the
-   white section above it */
+/* on pages that end with a white panel (see TUCKED_UNDER in Footer.jsx) the
+   footer starts under that panel's rounded bottom corners */
 .footer[data-tuck="true"] {
   margin-top: -1.4rem;
   padding-top: 1.4rem;

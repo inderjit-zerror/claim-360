@@ -1,0 +1,63 @@
+/* The grid of service cards on the Services page. The cards and the dark
+   section around them are the home page's (home/services/services.module.css);
+   this only lays the cards out and resizes a few things to this page's design. */
+
+.grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+/* A card fades up the first time its cell scrolls into view (the cell gets
+   data-inview="true", see useReveal.js). The fade is on the card itself, not
+   on the cell around it: frosted glass cannot see through a faded parent, so
+   the blur would only snap in once the fade had finished. */
+.cell > a {
+  opacity: 0;
+  transform: translateY(1.6rem);
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s),
+    background-color 0.45s ease;
+}
+
+.cell[data-inview="true"] > a {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell > a {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* On the block inside the section, so these win over the section's own
+   values: larger icons than in the carousel, and the words rise a little
+   less under the pointer. */
+.sizes {
+  --icon-size: 9rem;
+  --copy-lift: 2.55rem;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sizes {
+    --edge: 3.45rem;
+    --card-height: 35.5rem;
+    --icon-size: 10.28rem;
+    /* the words keep one width (24.4rem) however wide the card is, so they
+       break on the same words as in the design */
+    --copy-inset: max(1.9rem, calc(50% - 12.2rem));
+  }
+}

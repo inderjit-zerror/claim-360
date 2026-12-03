@@ -41,3 +41,44 @@
     transition: none;
   }
 }
+
+/* --- the top of a page -----------------------------------------------------
+   The same two entrances, started by the style sheet itself instead of by
+   the script that watches the scroll position. The top of a page is on
+   screen from the first moment, so its words should not have to wait for the
+   scripts to arrive before they show.
+
+   Use `rise` in place of `reveal` (no data-reveal needed), and put `wordsNow`
+   on a heading whose words come from RevealWords. */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.6rem);
+  }
+}
+
+@keyframes word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+
+.rise {
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s) backwards;
+}
+
+.wordsNow .word {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: word-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 0.07s) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .wordsNow .word {
+    animation: none;
+  }
+}

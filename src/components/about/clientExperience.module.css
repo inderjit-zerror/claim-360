@@ -1,0 +1,237 @@
+/* "Client experience": a row of picture cards, one open and the rest closed.
+   The cards share the row by `flex-grow`: a closed card counts 1 and the open
+   one counts --open, so opening a card only swaps two numbers and the browser
+   animates the rest. On phones the same row runs top to bottom. */
+
+.row {
+  --gap: 0.9rem;
+  /* how many closed cards the open one is worth */
+  --open: 4;
+  /* phones: height of the whole stack, whatever the screen leaves it (see
+     "fills what is left" below). CSS cannot read that height by itself, so
+     ClientExperience.jsx measures the row and sets --row-height; the other
+     value only covers the moment before it has. */
+  --height: var(--row-height, 34rem);
+  --plus: 3.26rem;
+  --time: 0.75s;
+  --ease: cubic-bezier(0.4, 0, 0.1, 1);
+  /* size of the open card along the row, worked out from the numbers above
+     (on wide screens from the row's width instead: 100cqw, further down) */
+  --open-size: calc((var(--height) - 2 * var(--gap)) * var(--open) / (var(--open) + 2));
+  --closed-size: calc((var(--height) - 2 * var(--gap)) / (var(--open) + 2));
+
+  /* lets the cards measure this row's width (the cqw unit above) */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  /* The section is one screen tall (ClientExperience.jsx) and this row fills
+     what is left of it under the heading. On a short phone that would leave a
+     closed card no room for its title, so there the row keeps this height and
+     the section runs a little past the screen instead. */
+  flex: 1 1 auto;
+  min-height: 30rem;
+}
+
+.card {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  /* clip, not hidden: a hidden box can still be scrolled by the browser (find
+     in page, a focus jump) and the words of a closed card reach far outside
+     it, so its picture would be dragged sideways */
+  overflow: clip;
+  border-radius: 0.75rem;
+  background-color: #101c34;
+  color: #fff;
+  cursor: pointer;
+  transition: flex-grow var(--time) var(--ease);
+}
+
+.card[data-active="true"] {
+  flex-grow: var(--open);
+  cursor: default;
+}
+
+/* --- the picture ----------------------------------------------------------
+   It is always the size of an open card (and a touch more), so it is never
+   resized while a card opens or closes: the card is a window sliding over it.
+   A closed card shows the strip around the picture's focus point (--fx, --fy
+   from the config); as the card opens the picture settles into the middle. */
+
+.photo {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: calc(var(--open-size) * 1.04);
+  /* kept away from the ends so the strip never runs off the picture */
+  transform: translateY(calc(clamp(0.14, var(--fy), 0.86) * -100%));
+  transition: transform var(--time) var(--ease);
+}
+
+.card[data-active="true"] .photo {
+  transform: translateY(-50%);
+}
+
+/* darkens the bottom of the card so the words stay readable */
+.shade {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to top, rgba(8, 14, 26, 0.86) 0%, rgba(8, 14, 26, 0.45) 34%, rgba(8, 14, 26, 0) 66%);
+  /* phones: a closed card is a short strip with its title right across the
+     picture, so the whole strip is dimmed a little as well */
+  background-color: rgba(8, 14, 26, 0.36);
+  transition: background-color var(--time) var(--ease);
+}
+
+.card[data-active="true"] .shade {
+  background-color: rgba(8, 14, 26, 0);
+}
+
+/* --- the words ------------------------------------------------------------ */
+
+.caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  padding: 0 1.3rem 1.4rem;
+}
+
+/* phones: the title always shows, with room left for the plus button */
+.title {
+  padding-right: calc(var(--plus) + 0.9rem);
+}
+
+/* the text opens and closes under the title (a grid row can animate from
+   nothing to its natural height) */
+.more {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--time) var(--ease),
+    opacity 0.3s ease;
+}
+
+.more > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card[data-active="true"] .more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--time) var(--ease),
+    opacity 0.5s ease 0.2s;
+}
+
+/* --- the plus button on a closed card ------------------------------------- */
+
+.plus {
+  position: absolute;
+  right: 1.2rem;
+  /* in the middle of a closed card */
+  bottom: calc((var(--closed-size) - var(--plus)) / 2);
+  display: flex;
+  width: var(--plus);
+  height: var(--plus);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  outline: none;
+  transition:
+    opacity 0.35s ease,
+    transform 0.5s var(--ease),
+    background-color 0.3s ease;
+}
+
+.card:hover .plus {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+/* the open card has no use for it */
+.card[data-active="true"] .plus {
+  opacity: 0;
+  transform: scale(0.6) rotate(90deg);
+  pointer-events: none;
+}
+
+.plus:focus-visible {
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* --- wide screens: side by side ------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .row {
+    --gap: 1.29rem;
+    --open: 4.366;
+    --open-size: calc((100cqw - 2 * var(--gap)) * var(--open) / (var(--open) + 2));
+    flex-direction: row;
+    min-height: 18rem;
+  }
+
+  .photo {
+    left: 50%;
+    top: 0;
+    width: calc(var(--open-size) * 1.04);
+    height: 100%;
+    transform: translateX(calc(clamp(0.14, var(--fx), 0.86) * -100%));
+  }
+
+  .card[data-active="true"] .photo {
+    transform: translateX(-50%);
+  }
+
+  .shade {
+    background-image: linear-gradient(to top, rgba(8, 14, 26, 0.82) 0%, rgba(8, 14, 26, 0.4) 26%, rgba(8, 14, 26, 0) 52%);
+    background-color: transparent;
+  }
+
+  /* as wide as an open card whatever the card is doing, so the words never
+     re-wrap while it opens; a closed card is too narrow for them, so there
+     they are hidden */
+  .caption {
+    width: var(--open-size);
+    padding: 0 3.59rem 3.46rem;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .card[data-active="true"] .caption {
+    opacity: 1;
+    transition: opacity 0.5s ease 0.3s;
+  }
+
+  .title {
+    padding-right: 0;
+  }
+
+  .more,
+  .card[data-active="true"] .more {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: none;
+  }
+
+  .plus {
+    right: auto;
+    left: calc(50% - var(--plus) / 2);
+    bottom: 3.46rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    --time: 0.01s;
+  }
+}

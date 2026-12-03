@@ -2,19 +2,20 @@
 // The stroke keeps the same thickness on screen whatever size the icon is.
 
 const ICONS = {
+  // a bank: a pediment on two pillars, standing on a plinth
   bank: (
     <>
-      <path d="M6.5 18.2 24 7.5l17.5 10.7V21h-35z" />
-      <circle cx="24" cy="14.8" r="1.15" fill="currentColor" stroke="none" />
-      <rect x="10.5" y="21" width="6" height="14.5" />
-      <rect x="21" y="21" width="6" height="14.5" />
-      <rect x="31.5" y="21" width="6" height="14.5" />
-      <path d="M8.5 35.5h31l3 5.5h-37z" />
+      <path d="M24 7.3 7.7 17.2c-.8.5-.5 1.8.5 1.8h31.6c1 0 1.3-1.3.5-1.8z" />
+      <circle cx="24" cy="14" r="1.05" fill="currentColor" stroke="none" />
+      <path d="M12.3 19v16.9M19.1 19v16.9M28.9 19v16.9M35.7 19v16.9" />
+      <path d="M10.6 35.9h26.8l3.5 4c.5.6.1 1.4-.7 1.4H7.8c-.8 0-1.2-.8-.7-1.4z" />
     </>
   ),
+  // drawn nose up, then turned to fly up and to the right; the last two steps
+  // of the transform size it and put it in the middle of the grid
   plane: (
     <path
-      transform="rotate(45 24 24)"
+      transform="translate(1.25 -1.25) rotate(45 24 24) translate(1.92 1.92) scale(0.92)"
       d="M24 3.5c1.9 0 2.9 2.2 2.9 4.6v8.6l15.3 9.5c.7.4 1.1 1.1 1.1 1.9v1.2c0 1.1-1 1.8-2 1.5l-14.4-4.3v8.1l4.3 3.4c.5.4.8 1 .8 1.6v.9c0 1-.9 1.7-1.9 1.4L24 40.2l-6.1 1.7c-1 .3-1.9-.4-1.9-1.4v-.9c0-.6.3-1.2.8-1.6l4.3-3.4v-8.1L6.7 30.8c-1 .3-2-.4-2-1.5v-1.2c0-.8.4-1.5 1.1-1.9l15.3-9.5V8.1c0-2.4 1-4.6 2.9-4.6z"
     />
   ),
@@ -25,11 +26,32 @@ const ICONS = {
       <path d="M16.5 19h5M16.5 26.5h15M16.5 33.5h15" />
     </>
   ),
+  // scales: a beam through a ring, a pan hanging from each end
   scales: (
     <>
-      <path d="M24 7.5v33M15.5 40.5h17M9.5 13.5h29" />
-      <path d="M12.5 13.5 6.8 27M12.5 13.5 18.2 27M5.5 27h14a7 5.2 0 0 1-14 0z" />
-      <path d="M35.5 13.5 29.8 27M35.5 13.5 41.2 27M28.5 27h14a7 5.2 0 0 1-14 0z" />
+      <circle cx="24" cy="12.2" r="3.5" />
+      <path d="M10.4 12.2h10.1M27.5 12.2h10.1M24 15.7v23M15.3 38.7h17.4" />
+      <path d="M14.3 12.6 8.6 26.6a5.7 5 0 0 0 11.4 0z" />
+      <path d="M33.7 12.6 28 26.6a5.7 5 0 0 0 11.4 0z" />
+    </>
+  ),
+  // a document with a magnifying glass over its left edge
+  fileSearch: (
+    <>
+      <path d="M11.9 16.3v-6.2a3 3 0 0 1 3-3h14.3l9.6 9.3v21.2a3 3 0 0 1-3 3H15.2a3.2 3.2 0 0 1-2.8-1.6" />
+      <path d="M29.2 7.1v6.3a3 3 0 0 0 3 3h6.6" />
+      <circle cx="14.6" cy="27.2" r="5.5" />
+      <path d="m18.6 31.2 2.6 2.9" />
+    </>
+  ),
+  // two office buildings, a tall one behind a lower one
+  buildings: (
+    <>
+      <path d="M7 40.5h34" />
+      <path d="M9.6 40.5V10a3 3 0 0 1 3-3h13.9a3 3 0 0 1 3 3v8.8" />
+      <path d="M9.6 14.1h4.9M9.6 20.8h4.9M9.6 27.3h4.9" />
+      <path d="M22.5 40.5V21.8a3 3 0 0 1 3-3h11.2a3 3 0 0 1 3 3v18.7" />
+      <path d="M28.7 25.6h4.2M28.7 30.7h4.2M30.7 35.4v5.1" />
     </>
   ),
   certificate: (

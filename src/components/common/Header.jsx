@@ -7,6 +7,36 @@ import { RiAccountCircleLine, RiArrowDownSLine, RiCloseLine, RiMenuLine } from "
 import Logo from "@/components/common/Logo";
 import { NAV_CTA, NAV_LINKS, NAV_LOGIN } from "@/config/navigation";
 
+// pages that open with a dark, full-screen hero: the bar lies over it
+const OVER_HERO = ["/", "/about"];
+// pages that open on white: the bar lies over the page too, in dark colours
+const OVER_LIGHT = ["/services"];
+
+// The bar's colours: white on the dark pages, navy on the white ones.
+// Everything else about the bar (sizes, spacing, behaviour) is the same.
+const TONES = {
+  dark: {
+    logo: "text-white",
+    pill: "bg-[rgba(150,180,255,0.1)]",
+    item: "hover:bg-white/[0.08] hover:text-white focus-visible:ring-white/60",
+    itemOn: "bg-white/[0.08] text-white",
+    itemOff: "text-white/90",
+    login: "text-white",
+    cta: "bg-white text-navy hover:bg-gold",
+    menuButton: "bg-white/[0.07] text-white",
+  },
+  light: {
+    logo: "text-navy",
+    pill: "bg-[#faf8f3]",
+    item: "hover:bg-white hover:text-navy focus-visible:ring-navy/40",
+    itemOn: "bg-white text-navy",
+    itemOff: "text-[#4a5468]",
+    login: "text-navy",
+    cta: "bg-navy text-white hover:bg-[#16264a]",
+    menuButton: "bg-navy/[0.06] text-navy",
+  },
+};
+
 const isCurrent = (pathname, href) => {
   const path = href.split("#")[0];
   return path !== "/" && (pathname === path || pathname.startsWith(`${path}/`));
@@ -47,28 +77,32 @@ const Header = () => {
   };
 
   // Not sticky: the bar sits at the top of the page and scrolls away with it.
-  // On the home page it lies over the hero with no background of its own. The
-  // other pages have no dark hero behind it, so there it takes its own navy
-  // strip above the content.
-  const overHero = pathname === "/";
-  const placement = overHero ? "absolute inset-x-0 top-0" : "relative";
-  const surface = mobileOpen ? "bg-[#060d1e]/95 backdrop-blur-md" : overHero ? "bg-transparent" : "bg-[#060d1e]";
+  // On pages that open with a dark hero it lies over the hero with no
+  // background of its own, and on pages that open on white it lies over the
+  // page in dark colours. The other pages have neither behind it, so there
+  // it takes its own navy strip above the content.
+  const overLight = OVER_LIGHT.includes(pathname);
+  const overPage = overLight || OVER_HERO.includes(pathname);
+  const placement = overPage ? "absolute inset-x-0 top-0" : "relative";
+  const surface = mobileOpen ? "bg-[#060d1e]/95 backdrop-blur-md" : overPage ? "bg-transparent" : "bg-[#060d1e]";
+  // the open phone menu is a dark sheet on every page, so the bar goes dark with it
+  const tone = overLight && !mobileOpen ? TONES.light : TONES.dark;
 
   return (
     <div className={`${placement} ${surface} z-50 font-sans`}>
       <div className="relative flex h-[4.6rem] items-center justify-between px-[1.25rem] lg:h-[5.4rem] lg:pl-[3.28rem] lg:pr-[3.7rem]">
         <Link href="/" aria-label="Claim 360, home" onClick={closeAll} className="shrink-0">
-          <Logo />
+          <Logo className={tone.logo} />
         </Link>
 
         {/* centre pill */}
         <nav aria-label="Main" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-          <ul className="flex items-center rounded-full bg-[rgba(150,180,255,0.1)] p-[0.4rem]">
+          <ul className={`flex items-center rounded-full p-[0.4rem] ${tone.pill}`}>
             {NAV_LINKS.map((item) => {
               const hasMenu = !!item.children?.length;
               const expanded = openMenu === item.label;
-              const pill = `flex h-[2.6rem] items-center whitespace-nowrap rounded-full px-[0.9rem] text-[1.05rem] leading-none outline-none transition-colors duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 ${
-                expanded || isCurrent(pathname, item.href) ? "bg-white/[0.08] text-white" : "text-white/90"
+              const pill = `flex h-[2.6rem] items-center whitespace-nowrap rounded-full px-[0.9rem] text-[1.05rem] leading-none outline-none transition-colors duration-200 focus-visible:ring-2 ${tone.item} ${
+                expanded || isCurrent(pathname, item.href) ? tone.itemOn : tone.itemOff
               }`;
 
               if (!hasMenu) {
@@ -123,14 +157,14 @@ const Header = () => {
 
         {/* right side */}
         <div className="hidden items-center gap-[2.2rem] lg:flex">
-          <Link href={NAV_LOGIN.href} onClick={closeAll} className="flex items-center gap-[0.48rem] text-[1.05rem] font-medium leading-none text-white transition-opacity duration-200 hover:opacity-75">
+          <Link href={NAV_LOGIN.href} onClick={closeAll} className={`flex items-center gap-[0.48rem] text-[1.05rem] font-medium leading-none transition-opacity duration-200 hover:opacity-75 ${tone.login}`}>
             <RiAccountCircleLine aria-hidden className="size-[1.45rem]" />
             {NAV_LOGIN.label}
           </Link>
           <Link
             href={NAV_CTA.href}
             onClick={closeAll}
-            className="flex h-[3.2rem] items-center whitespace-nowrap rounded-full bg-white px-[1.45rem] text-[1.05rem] font-medium leading-none text-navy transition-colors duration-200 hover:bg-gold"
+            className={`flex h-[3.2rem] items-center whitespace-nowrap rounded-full px-[1.45rem] text-[1.05rem] font-medium leading-none transition-colors duration-200 ${tone.cta}`}
           >
             {NAV_CTA.label}
           </Link>
@@ -143,7 +177,7 @@ const Header = () => {
           aria-expanded={mobileOpen}
           aria-controls="mobile-menu"
           onClick={() => setMobileOpen((value) => !value)}
-          className="flex size-[3rem] items-center justify-center rounded-full bg-white/[0.07] text-white lg:hidden"
+          className={`flex size-[3rem] items-center justify-center rounded-full lg:hidden ${tone.menuButton}`}
         >
           {mobileOpen ? <RiCloseLine aria-hidden className="size-[1.6rem]" /> : <RiMenuLine aria-hidden className="size-[1.6rem]" />}
         </button>

@@ -5,37 +5,39 @@ import Image from "next/image";
 import { RiArrowRightLine } from "@remixicon/react";
 import Button from "@/components/common/Button";
 import RevealWords from "../shared/RevealWords";
+import SectionTag from "../shared/SectionTag";
 import useReveal from "../shared/useReveal";
 import reveal from "../shared/reveal.module.css";
 import styles from "./faq.module.css";
 
 /**
  * Frequently asked questions: the tag and a small "talk to us" block on the
- * left, the heading and the list of questions on the right. One answer is
- * open at a time; clicking the open question closes it again.
+ * left, the heading and the list of questions on the right. Every answer
+ * starts shut. One is open at a time: clicking a question opens it and
+ * closes the one that was open, and clicking the open question closes it
+ * again.
+ *
+ * defaultOpen: a question to show open when the page loads, counting from 0
+ *              (leave it out for none)
+ * className:   extra classes for the white panel, for a page whose design
+ *              spaces it differently
  *
  * The white panel has rounded bottom corners. The footer starts underneath
  * them, so its dark 3D background is what shows in the corners.
  */
-const FaqSection = ({ heading, faqs, contact }) => {
+const FaqSection = ({ heading, faqs, contact, defaultOpen = -1, className = "" }) => {
   const rootRef = useRef(null);
-  const [open, setOpen] = useState(0); // which question is open, or -1 for none
+  const [open, setOpen] = useState(defaultOpen); // which question is open, or -1 for none
 
   // pieces marked data-reveal fade in the first time they come into view
   useReveal(rootRef);
 
   return (
     <section ref={rootRef} id="faqs" aria-labelledby="faqs-heading" className="relative z-10 font-sans text-navy">
-      <div className="rounded-b-[1.4rem] bg-white px-[1.25rem] pb-[4.5rem] pt-[3.5rem] lg:px-[4.1rem] lg:pb-[6.94rem] lg:pt-[5.8rem]">
+      <div className={`rounded-b-[1.4rem] bg-white px-[1.25rem] pb-[4.5rem] pt-[3.5rem] lg:px-[4.1rem] lg:pb-[6.94rem] lg:pt-[5.8rem] ${className}`}>
         <div className="grid gap-y-[1.75rem] lg:grid-cols-[37.8fr_62.2fr] lg:grid-rows-[auto_1fr] lg:gap-y-0">
           <div className="lg:pt-[0.95rem]">
-            <p
-              data-reveal=""
-              className={`${reveal.reveal} inline-flex h-[1.9rem] items-center gap-[0.55rem] rounded-[0.35rem] bg-[#f6f1e2] px-[0.95rem] text-[0.9rem] font-medium uppercase leading-none tracking-[0.08em]`}
-            >
-              <span aria-hidden className="size-[0.4rem] rounded-full bg-gold" />
-              {heading.tag}
-            </p>
+            <SectionTag>{heading.tag}</SectionTag>
           </div>
 
           {/* heading and questions: the right-hand column, both rows */}

@@ -3,10 +3,13 @@
  *
  * The emblem is drawn here as a stand-in. If you have the real logo file,
  * swap the <svg> for it (or for an <Image>) and keep the wordmark as is.
+ *
+ * className: the colour of the wordmark, white unless told otherwise (the
+ * header passes "text-navy" on pages that open on white).
  */
-const Logo = ({ className = "" }) => {
+const Logo = ({ className = "text-white" }) => {
   return (
-    <span className={`flex items-center gap-[0.67rem] text-white ${className}`}>
+    <span className={`flex items-center gap-[0.67rem] ${className}`}>
       <svg viewBox="0 0 40 40" className="size-[2.73rem] shrink-0" aria-hidden>
         <circle cx="20" cy="20" r="20" fill="#1c305e" />
         {/* open ring, solid over the top and dotted where it trails off */}

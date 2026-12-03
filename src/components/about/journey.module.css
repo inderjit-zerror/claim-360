@@ -1,0 +1,180 @@
+/* "Our journey" timeline.
+   The slides sit side by side in one row (the track), each as wide as the
+   screen, and the row is slid sideways to bring one into view. Journey.jsx
+   moves it; this file only lays things out. */
+
+.viewport {
+  /* hides the slides waiting off to the side; nothing is cut off above or
+     below */
+  overflow-x: clip;
+  cursor: grab;
+  /* a sideways drag changes slide; up and down still scrolls the page */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.viewport[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.track {
+  display: flex;
+  align-items: stretch;
+  will-change: transform;
+}
+
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+/* --- one slide: three pictures set at different heights -------------------- */
+
+/* phones: stacked, stepping from side to side
+     [      middle picture ]
+   2016            [ small ]
+   [ large picture ]
+   title and text                                                            */
+.scene {
+  display: flex;
+  flex-direction: column;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.middle {
+  order: 1;
+}
+
+.middle .frame {
+  width: 64%;
+  margin-left: auto;
+}
+
+.small {
+  order: 2;
+  width: 36%;
+  margin-left: auto;
+  /* rises beside the year */
+  margin-top: -2.4rem;
+}
+
+.large {
+  order: 3;
+  /* rises beside the small picture */
+  margin-top: -1.4rem;
+}
+
+.large .frame {
+  width: 58%;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background-color: #eef0f3;
+}
+
+/* the first time the timeline scrolls into view its three blocks rise in one
+   after another (Journey.jsx marks the viewport with data-inview) */
+.large,
+.middle,
+.small {
+  opacity: 0;
+  transform: translateY(1.6rem);
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s);
+}
+
+.middle {
+  --delay: 0.12s;
+}
+
+.small {
+  --delay: 0.24s;
+}
+
+.viewport[data-inview="true"] .large,
+.viewport[data-inview="true"] .middle,
+.viewport[data-inview="true"] .small {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- the line that fills up as the story moves on ------------------------- */
+
+.rail {
+  position: relative;
+  height: 2px;
+}
+
+.rail::before {
+  content: "";
+  position: absolute;
+  inset: 0.5px 0;
+  background-color: #dfe2e8;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-navy, #0a1628);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* --- wide screens: the three blocks side by side -------------------------- */
+
+@media (min-width: 1024px) {
+  .scene {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* widths and drops are shares of the row's width, so the arrangement keeps
+     its shape on any screen (a margin given in % is measured on the width) */
+  .large {
+    order: 0;
+    width: 26.82%;
+    margin-top: 7.73%;
+  }
+
+  .middle {
+    order: 0;
+    width: 23.2%;
+  }
+
+  .small {
+    order: 0;
+    width: 17.44%;
+    margin-top: 10.86%;
+    margin-left: 0;
+  }
+
+  .large .frame,
+  .middle .frame {
+    width: auto;
+    margin-left: 0;
+  }
+
+  .frame {
+    border-radius: 0.83rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .large,
+  .middle,
+  .small {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

@@ -4,7 +4,10 @@
   --edge: 1.25rem; /* space left and right of the content */
   --card-height: 31rem;
   --icon-top: 13.6rem;
+  --icon-size: 7.15rem;
   --copy-inset: 1.9rem;
+  /* how far the words rise when the pointer is on a card */
+  --copy-lift: 2.87rem;
   position: relative;
   z-index: 0;
   /* tucked under the rounded bottom of the white section above */
@@ -24,38 +27,6 @@
     --icon-top: 16rem;
     --copy-inset: 3.06rem;
   }
-}
-
-.pin {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  /* the tall version of the screen height, so the canvas does not have to be
-     resized every time a phone's address bar slides away */
-  height: 100vh;
-  height: 100lvh;
-  pointer-events: none;
-}
-
-.stage,
-.overlay {
-  position: absolute;
-  inset: 0;
-}
-
-.stage {
-  opacity: 0;
-  transition: opacity 1.2s ease-out;
-}
-
-.stage[data-ready="true"] {
-  opacity: 1;
-}
-
-/* a soft vignette over the render, so the corners sink into the dark */
-.overlay {
-  background-image: radial-gradient(120% 100% at 50% 50%, transparent 58%, rgba(3, 8, 16, 0.6) 100%);
 }
 
 /* --- carousel --- */
@@ -122,9 +93,9 @@
 .icon {
   top: var(--icon-top);
   left: 50%;
-  width: 7.15rem;
-  height: 7.15rem;
-  margin: -3.575rem 0 0 -3.575rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin: calc(var(--icon-size) / -2) 0 0 calc(var(--icon-size) / -2);
 }
 
 /* the stroke stays hairline thin at any size */
@@ -157,7 +128,7 @@
 .card:hover .copy,
 .card:focus-visible .copy {
   color: #fff;
-  transform: translateY(-2.87rem);
+  transform: translateY(calc(var(--copy-lift) * -1));
 }
 
 .card:hover .more,
@@ -182,13 +153,28 @@
 
   .card .copy {
     color: #dfe7f3;
-    transform: translateY(-2.87rem);
+    transform: translateY(calc(var(--copy-lift) * -1));
   }
 
   .card .more {
     opacity: 1;
     transform: none;
   }
+}
+
+/* --- small frosted panel (the values cards on the About page) --- */
+
+.panel {
+  background-color: rgba(255, 255, 255, 0.097);
+  -webkit-backdrop-filter: blur(2.6rem);
+  backdrop-filter: blur(2.6rem);
+}
+
+.section[data-lite="true"] .panel,
+:global(html[data-tier="low"]) .panel {
+  background-color: rgba(32, 39, 53, 0.94);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* --- gold dot under the "How it works" text --- */

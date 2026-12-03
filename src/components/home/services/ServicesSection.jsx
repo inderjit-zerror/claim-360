@@ -1,69 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Link } from "next-view-transitions";
-import { RiArrowLeftLine, RiArrowRightLine, RiCornerDownRightLine } from "@remixicon/react";
+import { RiArrowLeftLine, RiArrowRightLine } from "@remixicon/react";
 import Button from "@/components/common/Button";
+import OrbSection from "@/components/common/OrbSection";
 import RevealWords from "../shared/RevealWords";
-import useReveal from "../shared/useReveal";
+import SectionTag from "../shared/SectionTag";
 import reveal from "../shared/reveal.module.css";
-import ServiceIcon from "./ServiceIcon";
-import { ORB_PALETTE } from "./orbConfig";
+import ServiceCard from "./ServiceCard";
 import styles from "./services.module.css";
 
-const TAG = "inline-flex h-[1.9rem] items-center gap-[0.55rem] rounded-[0.35rem] bg-[#2d4a87] px-[0.95rem] text-[0.9rem] font-medium uppercase leading-none tracking-[0.08em] text-white";
 const ARROW =
   "flex size-[3.8rem] items-center justify-center rounded-full border border-white/[0.09] text-white outline-none transition-[background-color,border-color,opacity] duration-200 hover:border-white/20 hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-white/60 disabled:pointer-events-none disabled:opacity-40";
 
 /**
  * Dark panel with the 3D glass sphere pinned behind it: a carousel of service
- * cards first, then the introduction to "How it works" over the sphere.
+ * cards first, then whatever the page puts under it. The home page passes
+ * `how`, the introduction to "How it works"; the About page passes its own
+ * block as children (anything in it marked data-reveal fades in like the rest).
  */
-const ServicesSection = ({ heading, cta, services, how }) => {
-  const rootRef = useRef(null);
-  const stageRef = useRef(null);
+const ServicesSection = ({ heading, cta, services, how, children }) => {
   const trackRef = useRef(null);
   const goalRef = useRef(null); // where the carousel is heading while it slides
-  const [ready, setReady] = useState(false);
-  const [lite, setLite] = useState(false);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
-
-  useReveal(rootRef);
-
-  // The 3D scene is only downloaded and started once the section is about a
-  // screen away, so it costs nothing while the visitor is still at the top.
-  useEffect(() => {
-    const root = rootRef.current;
-    let scene = null;
-    let cancelled = false;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        import("./OrbScene")
-          .then(({ default: OrbScene }) => {
-            if (cancelled) return;
-            scene = new OrbScene(stageRef.current, {
-              scrollElement: root,
-              onReady: () => setReady(true),
-              // from level 3 down the device is slow: the cards drop their frosted glass
-              onQuality: (level) => setLite(level >= 3),
-            });
-          })
-          .catch((error) => {
-            console.warn("Services scene could not start:", error);
-          });
-      },
-      { rootMargin: "100% 0px" }
-    );
-    observer.observe(root);
-    return () => {
-      cancelled = true;
-      observer.disconnect();
-      scene?.dispose();
-    };
-  }, []);
 
   // keep the arrows in step with where the carousel is
   useEffect(() => {
@@ -114,28 +74,14 @@ const ServicesSection = ({ heading, cta, services, how }) => {
   };
 
   return (
-    <section
-      ref={rootRef}
-      id="services"
-      aria-labelledby="services-heading"
-      data-lite={lite}
-      className={`${styles.section} font-sans`}
-      style={{ "--orb-background": ORB_PALETTE.background }}
-    >
-      {/* pinned layers: the 3D scene, then a soft vignette over it */}
-      <div className={styles.pin} aria-hidden>
-        <div ref={stageRef} className={styles.stage} data-ready={ready} />
-        <div className={styles.overlay} />
-      </div>
-
+    // the shell pins the 3D sphere behind everything, fades in what is marked
+    // data-reveal and, on a slow device, has the cards drop their frosted glass
+    <OrbSection id="services" aria-labelledby="services-heading" className={`${styles.section} font-sans`}>
       <div className="relative z-10 pb-[4.2rem] pt-[4.5rem] lg:pt-[6.73rem]">
         {/* heading on the left, button and arrows on the right */}
         <div className="flex flex-col gap-[2rem] px-[var(--edge)] lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p data-reveal="" className={`${reveal.reveal} ${TAG}`}>
-              <span aria-hidden className="size-[0.4rem] rounded-full bg-gold" />
-              {heading.tag}
-            </p>
+            <SectionTag tone="dark">{heading.tag}</SectionTag>
             <h2 id="services-heading" data-reveal="" className="mt-[0.87rem] text-[2.1rem] font-medium leading-[1.167] tracking-[-0.02em] lg:text-[2.778rem]">
               <RevealWords lines={heading.lines} />
             </h2>
@@ -158,35 +104,28 @@ const ServicesSection = ({ heading, cta, services, how }) => {
         <ul ref={trackRef} className={`${styles.track} mt-[2.5rem] lg:mt-[4.2rem]`}>
           {services.map((service, index) => (
             <li key={service.id} data-reveal="" className={`${reveal.reveal} ${styles.item}`} style={{ "--delay": `${Math.min(index, 3) * 0.08}s` }}>
-              <Link href={service.href} className={styles.card}>
-                <h3 className="px-[1.5rem] pt-[3.5rem] text-[1.5rem] font-medium leading-[1.25] tracking-[-0.01em] lg:text-[1.667rem]">{service.title}</h3>
-                <ServiceIcon name={service.icon} className={styles.icon} />
-                <p className={`${styles.copy} text-[1.15rem] leading-[1.5] lg:text-[1.22rem]`}>{service.text}</p>
-                <span className={`${styles.more} flex items-center justify-center gap-[0.6rem] text-[1.2rem] font-medium leading-none text-gold`}>
-                  <RiCornerDownRightLine aria-hidden className="size-[1.15rem]" />
-                  Explore Service
-                </span>
-              </Link>
+              <ServiceCard service={service} />
             </li>
           ))}
         </ul>
 
         {/* introduction to the steps that follow, centred over the sphere */}
-        <div className="mt-[8rem] flex flex-col items-center px-[var(--edge)] text-center lg:mt-[14rem]">
-          <p data-reveal="" className={`${reveal.reveal} ${TAG}`}>
-            <span aria-hidden className="size-[0.4rem] rounded-full bg-gold" />
-            {how.tag}
-          </p>
-          <h2 data-reveal="" className="mt-[1.2rem] text-[2.35rem] font-medium leading-[1.125] tracking-[-0.02em] lg:text-[3.333rem]">
-            <RevealWords lines={how.lines} />
-          </h2>
-          <p data-reveal="" className={`${reveal.reveal} mt-[1.25rem] max-w-[35.5rem] text-[1.15rem] leading-[1.6] text-[#aeb9ca] lg:text-[1.25rem]`} style={{ "--delay": "0.2s" }}>
-            {how.text}
-          </p>
-          <span aria-hidden className={`${styles.dot} mt-[3.2rem] text-gold`} />
-        </div>
+        {how ? (
+          <div className="mt-[8rem] flex flex-col items-center px-[var(--edge)] text-center lg:mt-[14rem]">
+            <SectionTag tone="dark">{how.tag}</SectionTag>
+            <h2 data-reveal="" className="mt-[1.2rem] text-[2.35rem] font-medium leading-[1.125] tracking-[-0.02em] lg:text-[3.333rem]">
+              <RevealWords lines={how.lines} />
+            </h2>
+            <p data-reveal="" className={`${reveal.reveal} mt-[1.25rem] max-w-[35.5rem] text-[1.15rem] leading-[1.6] text-[#aeb9ca] lg:text-[1.25rem]`} style={{ "--delay": "0.2s" }}>
+              {how.text}
+            </p>
+            <span aria-hidden className={`${styles.dot} mt-[3.2rem] text-gold`} />
+          </div>
+        ) : null}
+
+        {children}
       </div>
-    </section>
+    </OrbSection>
   );
 };
 

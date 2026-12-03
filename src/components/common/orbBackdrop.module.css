@@ -1,0 +1,35 @@
+/* The 3D glass sphere, pinned to the screen behind a section. The section
+   itself must have `position: relative` and `clip-path: inset(0)`: that clip
+   is what keeps these fixed layers inside the section. */
+
+.pin {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* the tall version of the screen height, so the canvas does not have to be
+     resized every time a phone's address bar slides away */
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.stage,
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.stage {
+  opacity: 0;
+  transition: opacity 1.2s ease-out;
+}
+
+.stage[data-ready="true"] {
+  opacity: 1;
+}
+
+/* a soft vignette over the render, so the corners sink into the dark */
+.overlay {
+  background-image: radial-gradient(120% 100% at 50% 50%, transparent 58%, rgba(3, 8, 16, 0.6) 100%);
+}

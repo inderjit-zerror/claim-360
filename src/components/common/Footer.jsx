@@ -24,6 +24,10 @@ const SOCIAL_ICONS = {
  * screen (see home/hero/sharedScene.js). So it reacts to the pointer just as
  * the hero does and costs no extra memory.
  */
+// pages whose last section is a white panel with rounded bottom corners: the
+// footer starts underneath it, so its dark shows behind the corners
+const TUCKED_UNDER = ["/", "/about", "/services"];
+
 const Footer = () => {
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -49,7 +53,7 @@ const Footer = () => {
   }, []);
 
   return (
-    <div ref={rootRef} data-tuck={pathname === "/"} className={`${styles.footer} font-sans`}>
+    <div ref={rootRef} data-tuck={TUCKED_UNDER.includes(pathname)} className={`${styles.footer} font-sans`}>
       {/* pinned layers: the 3D scene, then a shade that keeps the text readable */}
       <div className={styles.pin} aria-hidden>
         <div ref={stageRef} className={styles.stage} data-ready={ready} />

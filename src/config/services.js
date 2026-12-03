@@ -1,15 +1,14 @@
-// "What we can do for you" section on the home page: the services carousel
-// and the "How it works" introduction under it.
+// "What we can do for you": the six services. They are shown as a carousel
+// on the home and About pages and as a grid on the Services page, so a change
+// here shows in all three. The "How it works" introduction under the home
+// page's carousel is here too.
 //
 // A heading is a list of lines. A line is a list of pieces: a plain string,
 // or { accent: "..." } for the words shown in gold.
 //
 // icon: one of the keys in ServiceIcon.jsx
-// href: where the card goes. The /services pages do not exist yet.
-//
-// NOTE: the first three cards come from the design. The last three are draft
-// copy (the design only shows the edge of a fourth card) and should be
-// reviewed, replaced or removed.
+// href: where the card goes. The pages for the single services do not exist
+//       yet.
 
 export const SERVICES_HEADING = {
   tag: "What we can do for you",
@@ -41,25 +40,25 @@ export const SERVICES = [
     href: "/services/share-transfer-demat",
   },
   {
-    id: "legal-heir-succession",
-    title: "Legal Heir & Succession",
-    text: "Succession certificates, probate and indemnity bonds arranged for families claiming a late relative's holdings.",
+    id: "legal-documentation",
+    title: "Legal Documentation",
+    text: "Succession certificates, POA drafting, indemnity bonds, and all regulatory filings handled in-house.",
     icon: "scales",
-    href: "/services/legal-heir-succession",
+    href: "/services/legal-documentation",
   },
   {
-    id: "duplicate-share-certificates",
-    title: "Duplicate Certificates",
-    text: "Replacing lost, torn or misplaced share certificates through the company and its registrar, from affidavit to issue.",
-    icon: "certificate",
-    href: "/services/duplicate-share-certificates",
+    id: "investment-tracing",
+    title: "Investment Tracing",
+    text: "Using our proprietary database to locate forgotten investments, old folios, and unclaimed dividends.",
+    icon: "fileSearch",
+    href: "/services/investment-tracing",
   },
   {
-    id: "unclaimed-dividends",
-    title: "Unclaimed Dividends",
-    text: "Tracing dividends, bonus shares and other benefits that never reached you, and getting them paid into your account.",
-    icon: "people",
-    href: "/services/unclaimed-dividends",
+    id: "corporate-actions",
+    title: "Corporate Actions",
+    text: "Recovering unclaimed RBI bonds, company debentures, and fixed deposits from public and private entities.",
+    icon: "buildings",
+    href: "/services/corporate-actions",
   },
 ];
 

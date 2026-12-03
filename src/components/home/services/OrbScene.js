@@ -49,10 +49,11 @@ export default class OrbScene {
   /**
    * @param container     element the canvas fills (expected to be pinned to the viewport)
    * @param scrollElement element whose trip through the viewport drives the sphere
+   * @param radius        size of the sphere on wide screens (default: the one in orbConfig.js)
    * @param onReady       called once the first frame can be drawn
    * @param onQuality     called with the quality level, at the start and whenever it drops
    */
-  constructor(container, { scrollElement, onReady, onQuality } = {}) {
+  constructor(container, { scrollElement, radius, onReady, onQuality } = {}) {
     this.container = container;
     this.scrollElement = scrollElement || container;
     this.onReady = onReady;
@@ -68,7 +69,8 @@ export default class OrbScene {
     this.scrollTop = 0;
     this.scrollHeight = 1;
     this.viewHeight = window.innerHeight;
-    this.radius = SETTINGS.radius;
+    this.fullRadius = radius || SETTINGS.radius;
+    this.radius = this.fullRadius;
     // x, y: -1..1 across the window. inside: there is a pointer to follow.
     this.pointer = { x: 0, y: 0, inside: false, moved: false };
     this.look = { x: 0, y: 0 };
@@ -277,9 +279,13 @@ export default class OrbScene {
     // the page above can grow (images, fonts), which moves this section
     this.resizeObserver.observe(document.body);
     // nothing is drawn while the section is off screen
-    this.intersectionObserver = new IntersectionObserver(([entry]) => {
-      this.visible = entry.isIntersecting;
-      if (this.visible) this.clock = performance.now();
+    this.intersectionObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        // a late report about a section the scene has already left
+        if (entry.target !== this.scrollElement) continue;
+        this.visible = entry.isIntersecting;
+        if (this.visible) this.clock = performance.now();
+      }
     });
     this.intersectionObserver.observe(this.scrollElement);
   }
@@ -360,19 +366,52 @@ export default class OrbScene {
     if (width === this.width && height === this.height) return;
     this.width = width;
     this.height = height;
-    const aspect = width / height;
-    this.camera.aspect = aspect;
+    this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.fitSphere();
+    this.applyQuality();
+  }
 
-    // The sphere is sized against the height of the screen. On narrow
-    // screens it shrinks so it still fits across.
-    const halfWidth = Math.tan((SETTINGS.fov / 2) * DEG) * SETTINGS.distance * aspect;
-    this.radius = Math.min(SETTINGS.radius, halfWidth * SETTINGS.fit);
+  // The sphere is sized against the height of the screen. On narrow screens
+  // it shrinks so it still fits across.
+  fitSphere() {
+    const halfWidth = Math.tan((SETTINGS.fov / 2) * DEG) * SETTINGS.distance * this.camera.aspect;
+    this.radius = Math.min(this.fullRadius, halfWidth * SETTINGS.fit);
     this.shell.scale.setScalar(this.radius);
     this.core.scale.setScalar(this.radius * SETTINGS.core);
     this.ringMaterial.uniforms.uSize.value = this.radius * SETTINGS.core * RING_REACH;
     this.halo.scale.setScalar(this.radius * HALO_SIZE);
-    this.applyQuality();
+  }
+
+  /**
+   * Carry the scene to another pinned stage: the canvas moves there, and from
+   * now on the sphere takes that stage's size and follows that stage's
+   * section. Nothing is rebuilt, so this costs next to nothing (see
+   * common/sharedOrb.js, which decides when to call it).
+   */
+  attach(container, { scrollElement, radius } = {}) {
+    if (this.disposed) return;
+    this.resizeObserver.unobserve(this.container);
+    this.resizeObserver.unobserve(this.scrollElement);
+    this.intersectionObserver.unobserve(this.scrollElement);
+
+    this.container = container;
+    this.scrollElement = scrollElement || container;
+    this.fullRadius = radius || SETTINGS.radius;
+    container.appendChild(this.renderer.domElement);
+    this.visible = false; // until the observer below reports
+
+    this.resize();
+    this.fitSphere();
+    this.measureScroll();
+    // start where the scroll already is, with the glass dark
+    this.scroll = this.scrollProgress();
+    for (const hit of this.hits) hit.w = 0;
+    this.rest.w = 0;
+
+    this.resizeObserver.observe(this.container);
+    this.resizeObserver.observe(this.scrollElement);
+    this.intersectionObserver.observe(this.scrollElement);
   }
 
   // Where the section sits on the page. Measured when the layout changes, so

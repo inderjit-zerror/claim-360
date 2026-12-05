@@ -1,0 +1,47 @@
+/* An article's picture, with the glass tile in the middle of it.
+   Two things can be set from outside, on the frame:
+     --art-radius  how round the corners are
+     --tile        how wide the glass tile is, as a share of the picture     */
+
+.art {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--art-radius, 0.8rem);
+  background-color: #0b1a33;
+}
+
+/* A light navy shade over every picture. The design's own artwork is dark
+   navy; this keeps any photo close to that mood and makes sure the white
+   icon on the glass tile can be read, even over a bright picture. */
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(8, 16, 34, 0.3);
+  pointer-events: none;
+}
+
+/* The glass tile. Its size and corners are in proportion to the picture, so
+   it keeps its place at every width. */
+.tile {
+  position: absolute;
+  /* above the shade */
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  width: var(--tile, 32%);
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 15%;
+  background-color: rgba(255, 255, 255, 0.095);
+  /* frosted: the picture shows through, blurred */
+  -webkit-backdrop-filter: blur(0.8rem);
+  backdrop-filter: blur(0.8rem);
+  color: #fff;
+  transform: translate(-50%, -50%);
+  /* decoration only: a click on it goes to whatever the picture is part of */
+  pointer-events: none;
+}

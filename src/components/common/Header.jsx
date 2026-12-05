@@ -8,9 +8,9 @@ import Logo from "@/components/common/Logo";
 import { NAV_CTA, NAV_LINKS, NAV_LOGIN } from "@/config/navigation";
 
 // pages that open with a dark, full-screen hero: the bar lies over it
-const OVER_HERO = ["/", "/about"];
+const OVER_HERO = ["/", "/about", "/contact"];
 // pages that open on white: the bar lies over the page too, in dark colours
-const OVER_LIGHT = ["/services"];
+const OVER_LIGHT = ["/services", "/blog"];
 
 // The bar's colours: white on the dark pages, navy on the white ones.
 // Everything else about the bar (sizes, spacing, behaviour) is the same.

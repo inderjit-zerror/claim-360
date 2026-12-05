@@ -1,0 +1,79 @@
+/* The row of article cards in the blog hero.
+   Every card lies in the same spot, in the middle of the stage, and is then
+   pushed sideways by whole card widths: 0 for the one on show, -1 and 1 for
+   its neighbours. PostSlider.jsx moves them; this file only lays things out. */
+
+.stage {
+  /* the space between two cards */
+  --gap: 1rem;
+  display: grid;
+  justify-items: center;
+  /* does nothing to the layout (there is one column): it is here so the
+     script can read the gap in pixels */
+  column-gap: var(--gap);
+  outline: none;
+  cursor: grab;
+  /* a sideways drag moves the row; up and down still scrolls the page */
+  touch-action: pan-y;
+}
+
+.stage[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  width: 86vw;
+  min-width: 0;
+}
+
+/* slow devices: blurring a whole card is costly, so the side cards are only
+   faded (the script still writes a blur; this switches it off) */
+:global(html[data-tier="low"]) .slide {
+  filter: none !important;
+}
+
+/* --- one card: the picture, then the words -------------------------------- */
+
+.card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border: 1px solid #ebedee;
+  border-radius: 0.83rem;
+  background-color: #faf8f3;
+}
+
+/* the picture frame (the picture itself and its glass tile are PostArt.jsx) */
+.art {
+  --tile: 27%;
+  flex: none;
+  aspect-ratio: 16 / 11;
+}
+
+/* --- wide screens: the picture on the left, the words on the right -------- */
+
+@media (min-width: 1024px) {
+  .stage {
+    --gap: 1.5rem;
+  }
+
+  .slide {
+    /* the design's card is 75.7% of the screen, so a slice of the next and
+       the previous card shows either side */
+    width: min(75.66vw, 92rem);
+  }
+
+  .card {
+    flex-direction: row;
+  }
+
+  /* half the card, at least as tall as the design's 5:4 picture; it grows
+     with the card when the words beside it need more room */
+  .art {
+    --tile: 31.8%;
+    width: 49.8%;
+    aspect-ratio: 543 / 437;
+    align-self: stretch;
+  }
+}

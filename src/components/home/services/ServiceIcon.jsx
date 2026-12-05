@@ -62,6 +62,47 @@ const ICONS = {
       <path d="M31.5 34.8V43l3.5-2.4 3.5 2.4v-8.2" />
     </>
   ),
+  // an open padlock: the shackle is free on the right
+  unlock: (
+    <>
+      <path d="M14.4 20.1v-6.2a9.5 9.5 0 0 1 18.2-3.8" />
+      <rect x="6.4" y="20.1" width="35.2" height="23.5" rx="3.4" />
+      <circle cx="24" cy="31.9" r="2" />
+    </>
+  ),
+  // two arrows passing each other: something changing hands
+  swap: (
+    <>
+      <path d="M9.5 15.5h29M32 9l6.5 6.5L32 22" />
+      <path d="M38.5 32.5h-29M16 26l-6.5 6.5L16 39" />
+    </>
+  ),
+  // an open hand with two coins above it
+  handCoin: (
+    <>
+      <circle cx="17" cy="11" r="4.5" />
+      <circle cx="30.5" cy="18" r="4.5" />
+      <path d="m5 29.5 9.5 12" />
+      <path d="m7.8 33 7.9-7.4c.9-1 2.2-1.6 3.6-1.6h8.2a3.2 3.2 0 0 1 0 6.4h-5.5" />
+      <path d="m12.9 39.5 2.2-2.2c.9-.8 2-1.2 3.2-1.2h8.4c2.2 0 4.3-.9 5.8-2.4l8-7.7a3.2 3.2 0 0 0-4.4-4.6l-7 6.3" />
+    </>
+  ),
+  // a paper being scanned: the four corners of a frame around three lines
+  scan: (
+    <>
+      <path d="M8 17v-5a4 4 0 0 1 4-4h5M31 8h5a4 4 0 0 1 4 4v5M40 31v5a4 4 0 0 1-4 4h-5M17 40h-5a4 4 0 0 1-4-4v-5" />
+      <path d="M16 17.5h16M12.5 24h23M17.5 30.5h13" />
+    </>
+  ),
+  // two lines joining into one
+  merge: (
+    <>
+      <circle cx="14.5" cy="12.5" r="4.5" />
+      <path d="M14.5 17v22.5" />
+      <path d="M14.5 17c1 8.5 6.5 14 14.5 14.5" />
+      <circle cx="33.5" cy="31.5" r="4.5" />
+    </>
+  ),
   people: (
     <>
       <circle cx="17" cy="15" r="5.5" />

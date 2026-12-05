@@ -64,11 +64,13 @@ export default class HeroScene {
    * @param container     element the canvas fills (expected to be pinned to the viewport)
    * @param scrollElement element whose scroll progress drives the camera
    * @param frame         optional: show a magnified, off-centre part of the view (see attach)
+   * @param always        optional: keep drawing even while scrollElement is off screen (see attach)
    */
-  constructor(container, { scrollElement, frame, onReady } = {}) {
+  constructor(container, { scrollElement, frame, always, onReady } = {}) {
     this.container = container;
     this.scrollElement = scrollElement || container;
     this.frame = frame || null;
+    this.always = !!always;
     this.onReady = onReady;
     this.disposed = false;
     this.running = false;
@@ -409,7 +411,7 @@ export default class HeroScene {
     this.resizeObserver.observe(this.container);
     this.resizeObserver.observe(this.scrollElement);
     this.intersectionObserver = new IntersectionObserver(([entry]) => {
-      this.visible = entry.isIntersecting;
+      this.visible = this.always || entry.isIntersecting;
       if (this.visible) this.clock = performance.now();
     });
     this.intersectionObserver.observe(this.scrollElement);
@@ -455,8 +457,12 @@ export default class HeroScene {
    * @param frame         { zoom, x, y }: magnify the picture `zoom` times and put
    *                      what was its centre at x, y of the screen (0..1 each).
    *                      Leave it out for the normal, centred view.
+   * @param always        true when the container is behind a whole page rather
+   *                      than one section: the scene then keeps drawing wherever
+   *                      the page is scrolled to, instead of only while
+   *                      scrollElement is on screen.
    */
-  attach(container, { scrollElement, frame } = {}) {
+  attach(container, { scrollElement, frame, always } = {}) {
     if (this.disposed) return;
 
     // drop out of any fly-through, straight back to the arches
@@ -472,6 +478,7 @@ export default class HeroScene {
     this.container = container;
     this.scrollElement = scrollElement || container;
     this.frame = frame || null;
+    this.always = !!always;
     container.appendChild(this.renderer.domElement);
     this.resizeObserver.observe(this.container);
     this.resizeObserver.observe(this.scrollElement);

@@ -17,6 +17,19 @@
   padding-top: 1.4rem;
 }
 
+/* On a page that is dark from top to bottom (see BEHIND_PAGE in Footer.jsx)
+   the pinned scene is the backdrop of the whole page, not just of the
+   footer: nothing above the footer is cut away, so it shows behind the
+   page's see-through sections too. Its own dark base goes with it, so the
+   page is never white while the scene loads. */
+.footer[data-behind="true"] {
+  clip-path: inset(-10000px 0 0 0);
+}
+
+.footer[data-behind="true"] .pin {
+  background-color: #08101f;
+}
+
 .pin {
   position: fixed;
   top: 0;

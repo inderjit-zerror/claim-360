@@ -1,0 +1,79 @@
+/* The grid of article cards on the blog page. */
+
+/* The cards wait, hidden, until their box scrolls into view (PostGrid.jsx
+   marks it data-inview), then rise in one after another. A card added later,
+   by "Load More", a category or a search, rises in as soon as it appears. */
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.6rem);
+  }
+}
+
+.card {
+  opacity: 0;
+}
+
+.results[data-inview="true"] .card {
+  opacity: 1;
+  animation: card-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0s) backwards;
+}
+
+/* "Read More": the arrow has no width until the card is pointed at (or its
+   link has the keyboard's focus), then it slides in and pushes the words
+   along */
+.more {
+  transition: color 0.3s ease;
+}
+
+.arrow {
+  width: 0;
+  height: 1.2rem;
+  flex: none;
+  margin-right: 0;
+  opacity: 0;
+  transform: translateX(-0.4rem);
+  transition:
+    width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    margin-right 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.3s ease,
+    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:global(.group):hover .more,
+:global(.group):focus-within .more {
+  color: var(--color-navy, #0b1428);
+}
+
+:global(.group):hover .arrow,
+:global(.group):focus-within .arrow {
+  width: 1.2rem;
+  margin-right: 0.5rem;
+  opacity: 1;
+  transform: none;
+}
+
+/* The site switches text selection off everywhere (globals.css). A box you
+   type in needs it back: without it Safari will not let you type at all. */
+.search {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* the search box draws its own look: hide the browser's clear button */
+.search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    opacity: 1;
+    animation: none !important;
+  }
+
+  .more,
+  .arrow {
+    transition: none;
+  }
+}

@@ -25,6 +25,8 @@ const tellStage = () => {
  *
  * options.scrollElement  element whose scroll progress drives the camera
  * options.frame          { zoom, x, y } for a magnified, off-centre view
+ * options.always         true if the stage is behind a whole page: the scene
+ *                        keeps drawing while scrollElement is off screen
  * options.onReady        called when the scene is showing in this stage
  */
 export function showSceneIn(stage, options = {}) {
@@ -51,6 +53,7 @@ export function showSceneIn(stage, options = {}) {
       scene = new HeroScene(current, {
         scrollElement: wanted.options.scrollElement,
         frame: wanted.options.frame,
+        always: wanted.options.always,
         onReady: () => {
           ready = true;
           tellStage();

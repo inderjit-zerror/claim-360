@@ -26,34 +26,53 @@ const SOCIAL_ICONS = {
  */
 // pages whose last section is a white panel with rounded bottom corners: the
 // footer starts underneath it, so its dark shows behind the corners
-const TUCKED_UNDER = ["/", "/about", "/services"];
+const TUCKED_UNDER = ["/", "/about", "/services", "/blog"];
+// pages that are dark from top to bottom and have no backdrop of their own:
+// there the footer's scene is pinned behind the whole page, and the page's
+// sections, which are see-through, lie over it
+const BEHIND_PAGE = ["/contact"];
 
 const Footer = () => {
   const rootRef = useRef(null);
   const stageRef = useRef(null);
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
+  const behindPage = BEHIND_PAGE.includes(pathname);
 
   useEffect(() => {
     const root = rootRef.current;
     const stage = stageRef.current;
-    // ask for the scene whenever the footer comes within a screen of the viewport
-    const nearby = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        showSceneIn(stage, { scrollElement: root, frame: FOOTER_SCENE_FRAME, onReady: () => setReady(true) });
-      },
-      { rootMargin: "100% 0px" }
-    );
-    nearby.observe(root);
+    const ask = () => showSceneIn(stage, { scrollElement: root, frame: FOOTER_SCENE_FRAME, always: behindPage, onReady: () => setReady(true) });
+    let idle = 0;
+    let nearby = null;
+
+    if (behindPage) {
+      // the scene is on screen from the first moment, but the words come
+      // first: ask for it once the browser has a quiet moment
+      idle = window.requestIdleCallback ? window.requestIdleCallback(ask, { timeout: 1200 }) : window.setTimeout(ask, 150);
+    } else {
+      // ask for the scene whenever the footer comes within a screen of the viewport
+      nearby = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) ask();
+        },
+        { rootMargin: "100% 0px" }
+      );
+      nearby.observe(root);
+    }
+
     return () => {
-      nearby.disconnect();
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+      nearby?.disconnect();
       leaveScene(stage);
+      // the next page asks afresh, and fades the scene in when it has it
+      setReady(false);
     };
-  }, []);
+  }, [behindPage]);
 
   return (
-    <div ref={rootRef} data-tuck={TUCKED_UNDER.includes(pathname)} className={`${styles.footer} font-sans`}>
+    <div ref={rootRef} data-tuck={TUCKED_UNDER.includes(pathname)} data-behind={behindPage} className={`${styles.footer} font-sans`}>
       {/* pinned layers: the 3D scene, then a shade that keeps the text readable */}
       <div className={styles.pin} aria-hidden>
         <div ref={stageRef} className={styles.stage} data-ready={ready} />
@@ -61,6 +80,8 @@ const Footer = () => {
       </div>
 
       <div className="relative z-10 px-[1.25rem] pt-[4rem] lg:px-[4.1rem] lg:pt-[6.74rem]">
+        {/* the page above is as dark as the footer: a hairline marks where the footer begins */}
+        {behindPage ? <div aria-hidden className="absolute inset-x-[1.25rem] top-0 h-px bg-white/[0.08] lg:inset-x-[4.1rem]" /> : null}
         <div className="grid gap-y-[3.5rem] lg:grid-cols-[1fr_49.8%]">
           {/* tagline and button at the top, social links level with the photos */}
           <div className="flex flex-col justify-between gap-[2.5rem]">

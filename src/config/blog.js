@@ -40,11 +40,40 @@ export const BLOG_LIST = {
   pageSize: 6,
 };
 
+// The article page (/blog/<id>): the words around the article itself.
+//
+// author:   shown beside the date when an article names no author of its own
+// toc:      the heading over the list of the article's sections
+// share:    the heading over the share buttons; `copy` and `copied` are what
+//           the first button says to a screen reader before and after it has
+//           copied the page's address
+// note:     the word in bold that opens a note box
+// cta:      the navy card at the end of every article
+export const BLOG_ARTICLE = {
+  author: "Claim360 Editorial Team",
+  toc: "Table of content",
+  share: "Share article",
+  copy: "Copy link",
+  copied: "Link copied",
+  note: "Note:",
+  cta: {
+    title: "Ready to recover your unclaimed shares?",
+    text: "Our team will check what is held in your name and guide you through every step, at no cost for the first consultation.",
+    button: { label: "Get Free Consultation", href: "/contact" },
+  },
+};
+
 // Every article, in the order of the grid.
 //
-// id:       also the last part of the article's address: /blog/<id>
+// id:       also the last part of the article's address: /blog/<id>. The
+//           words of the article are kept under the same id in
+//           blogArticles.js.
 // category: the small label above the title, and its button on the bar
 // minutes:  reading time, shown as "8 min read"
+// date:     the day it was published, as year-month-day. The article page
+//           shows it as "12 Aug 2026".
+// author:   optional, who wrote it. Left out, the article page shows
+//           BLOG_ARTICLE.author.
 // title:    the grid shows two lines of it and ends longer ones with "..."
 // excerpt:  a few sentences, shown on the wide cards in the hero and looked
 //           through by the search box. Only the featured articles need one.
@@ -74,14 +103,12 @@ export const BLOG_LIST = {
 //
 // NOTE: the pictures are free-licence stock photos, served from Unsplash's
 // image servers. Swap them for your own artwork whenever you like.
-//
-// NOTE: the article pages themselves (/blog/<id>) are not built yet, so a
-// card leads to the "page not found" page for now.
 export const BLOG_POSTS = [
   {
     id: "share-transfer-process-guide",
     category: "Share Transfer",
     minutes: 8,
+    date: "2026-11-18",
     title: "Navigating the share transfer process: a comprehensive guide",
     image: `${UNSPLASH}photo-1645484686977-dbddd9e1dc0a`,
     alt: "A pen lying beside an embossed seal on a document",
@@ -91,6 +118,7 @@ export const BLOG_POSTS = [
     id: "claim-dividends-back-from-iepf",
     category: "IEPF Guide",
     minutes: 8,
+    date: "2026-11-04",
     title: "Lost your dividends to IEPF? Here's how to claim them back",
     image: `${UNSPLASH}photo-1772779381083-096d249e1403`,
     alt: "Indian coins on a wooden surface",
@@ -100,6 +128,7 @@ export const BLOG_POSTS = [
     id: "physical-share-certificates-to-demat",
     category: "Share Transfer",
     minutes: 8,
+    date: "2026-10-21",
     title: "Your essential guide to converting physical share certificates to demat",
     image: `${UNSPLASH}photo-1559588501-59a118c47e59`,
     alt: "An old printed certificate",
@@ -109,6 +138,7 @@ export const BLOG_POSTS = [
     id: "iepf-dividends-transferred-shares",
     category: "IEPF Guide",
     minutes: 8,
+    date: "2026-10-07",
     title: "How to claim dividends from IEPF when shares are transferred",
     image: `${UNSPLASH}photo-1565371767810-ef913a6c8315`,
     alt: "Indian rupee banknotes spread out",
@@ -118,6 +148,7 @@ export const BLOG_POSTS = [
     id: "old-share-certificates-company-merger",
     category: "IEPF Guide",
     minutes: 8,
+    date: "2026-09-23",
     title: "What happens to your old share certificates when companies merge",
     image: `${UNSPLASH}photo-1760307837453-ce60cb209e52`,
     alt: "A stack of old, worn papers",
@@ -127,6 +158,7 @@ export const BLOG_POSTS = [
     id: "recover-unclaimed-shares-iepf-funds",
     category: "IEPF Guide",
     minutes: 8,
+    date: "2026-09-09",
     title: "How to Recover Unclaimed Shares & IEPF Funds in India: The Complete Guide",
     image: `${UNSPLASH}photo-1710918861747-785341fcaf7a`,
     alt: "Old coins and banknotes on a table beside a magnifying glass",
@@ -136,6 +168,7 @@ export const BLOG_POSTS = [
     id: "inherited-shares-transmission",
     category: "Share Transfer",
     minutes: 6,
+    date: "2026-08-26",
     title: "Inherited shares: how to transfer them into your name",
     excerpt: "When a shareholder passes away, their shares do not move to the family by themselves. See how transmission works and which papers each legal heir needs.",
     image: `${UNSPLASH}photo-1710010966147-35c53f427a9b`,
@@ -146,6 +179,7 @@ export const BLOG_POSTS = [
     id: "iepf-share-recovery-guide",
     category: "IEPF Guide",
     minutes: 8,
+    date: "2026-08-12",
     title: "Unlocking your lost wealth: a step-by-step guide to IEPF share recovery",
     excerpt: "Lost your shares? Learn the complete process of IEPF share recovery in India, and how Claim360 provides end-to-end support in reclaiming forgotten investments.",
     image: `${UNSPLASH}photo-1791220155199-ea27005fcacd`,
@@ -156,6 +190,7 @@ export const BLOG_POSTS = [
     id: "unclaimed-dividends",
     category: "IEPF Guide",
     minutes: 5,
+    date: "2026-07-29",
     title: "Unclaimed dividends: how to find and claim yours",
     excerpt: "Dividends left unclaimed for seven years are moved to the IEPF, along with the shares they were paid on. Find out what is waiting in your name and how to get it back.",
     image: `${UNSPLASH}photo-1565374391015-af899382f2a6`,

@@ -8,15 +8,17 @@ import HalfBloomPass from "../shared/HalfBloomPass";
 import { LoadWatch, isSoftwareRenderer, markLowTier, pickQuality, saveQuality } from "../shared/quality";
 import { PALETTE, SETTINGS } from "./config";
 import LensPass from "./LensPass";
-import { HUB, RIBBONS, buildCenterline, buildRingLine, buildRibbonGeometry, buildLightGeometry, buildPickGeometry, clamp01, smoothstep } from "./ribbons";
-import { ribbonVertexHead, ribbonVertexBody, ribbonFragmentHead, ribbonFragmentBody, lightVertex, lightFragment, dustVertex, dustFragment } from "./shaders";
+import { MONEY, buildCoinBody, buildCoinRelief, buildGlow, buildInlayGeometry, buildPlinthGeometry, buildRingGeometry, buildStudio } from "./money";
+import { HUB, PLINTH, RIBBONS, buildCenterline, buildRibbonGeometry, buildLightGeometry, buildPickGeometry, clamp01, smoothstep } from "./ribbons";
+import { ribbonVertexHead, ribbonVertexBody, ribbonFragmentHead, ribbonFragmentBody, goldFragmentHead, goldFragmentBody, lightVertex, lightFragment, dustVertex, dustFragment } from "./shaders";
 
 const lerp = (a, b, t) => a + (b - a) * t;
 // frame-rate independent version of "value += (target - value) * ease" at 60fps
 const damp = (ease, dt) => 1 - Math.pow(1 - ease, dt * 60);
 
 // Camera path for the click-and-hold: lift off the arches, tip over to look
-// straight down, skim the length of the track and stop above the hub.
+// straight down, skim the length of the track, then swing down beside the
+// coin that floats at the far end.
 // [progress, camera position, point it looks at, which way is up, fog near/far]
 const FLIGHT = [
   [0.0, [-0.83, 0.17, -3.71], [0.18, -0.66, 0.07], [0, 1, 0], [3.5, 5]],
@@ -26,7 +28,7 @@ const FLIGHT = [
   [0.52, [0.22, 2.9, 20], [0.2, -3, 20.05], [0.25, 0, 0.97], [4.25, 6.6]],
   [0.7, [0.45, 3.7, 31], [0.2, -3, 31.05], [0, 0, 1], [4.4, 7.8]],
   [0.86, [-1.6, 5.2, 36.6], [0.05, -2.3, 38], [0.45, 0.1, 0.89], [6.4, 10.5]],
-  [1.0, [-3.6, 5.4, 37.4], [0.1, -2.15, 38.2], [0.62, 0.2, 0.76], [8, 13]],
+  [1.0, [-9.78, 2.74, 41.78], [0.1, -1.94, 38.2], [0, 1, 0], [11.8, 17]],
 ];
 
 // Render quality, best first. The scene starts on the level that suits the
@@ -109,7 +111,7 @@ export default class HeroScene {
     this.initRenderer();
     this.initScene();
     this.initRibbons();
-    this.initHub();
+    this.initMoney();
     this.initDust();
     this.initWind();
     this.initPost();
@@ -191,14 +193,14 @@ export default class HeroScene {
     }));
 
     // One hard light from the left picks out the walls of the ribbons. A dim
-    // sky light and two small lamps (over the track and the hub) fill in the
+    // sky light and two small lamps (over the track and the coins) fill in the
     // rest. All of them are cheap to shade.
     this.keyLight = new THREE.DirectionalLight(PALETTE.keyLight, 6);
     this.keyLight.position.set(-87, 30, 20);
     const sky = new THREE.HemisphereLight(PALETTE.areaLight, PALETTE.background, 0.22);
     const track = new THREE.PointLight(PALETTE.areaLight, 46, 17, 2);
     track.position.set(0, 3.2, 26);
-    const hub = new THREE.PointLight(PALETTE.areaLight, 16, 9, 2);
+    const hub = new THREE.PointLight(PALETTE.areaLight, 7, 9, 2);
     hub.position.set(HUB.x - 0.7, HUB.y + 2.6, HUB.z + 0.3);
     this.lights = [this.keyLight, sky, track, hub];
     this.lightBase = this.lights.map((light) => light.intensity);
@@ -268,29 +270,61 @@ export default class HeroScene {
     this.raycaster = new THREE.Raycaster();
   }
 
-  // The far end of the track: an axle through the coils and a few open hoops
-  // that turn slowly around it.
-  initHub() {
-    this.hub = new THREE.Group();
-    this.hub.position.copy(HUB);
-    this.scene.add(this.hub);
-    this.spinners = [];
+  // The far end of the track: a dark plinth the ribbons run into, and above it
+  // one gold rupee coin with three fine rings turning around it (see money.js).
+  initMoney() {
+    const { coin, rings } = MONEY;
+    this.money = new THREE.Group();
+    this.money.position.copy(PLINTH);
+    this.scene.add(this.money);
 
-    const add = (radius, width, x, arc = 360, speed = 0) => {
-      const mesh = new THREE.Mesh(buildRibbonGeometry(buildRingLine(radius, width, 0.04, arc)), this.ribbonMaterial);
-      mesh.position.x = x - HUB.x;
-      mesh.rotation.x = this.random() * Math.PI * 2;
-      this.hub.add(mesh);
-      if (speed) this.spinners.push({ mesh, speed });
+    // The camera's own axes where the fly-through ends: the coin is turned,
+    // and its reflections are lit, for that view.
+    const last = this.keys[this.keys.length - 1];
+    const forward = new THREE.Vector3().subVectors(last.target, last.position).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, last.up).normalize();
+    const upward = new THREE.Vector3().crossVectors(right, forward);
+    const facing = forward.clone().negate();
+
+    this.studio = buildStudio(this.renderer, Math.atan2(facing.x, facing.z), { room: PALETTE.studioRoom, warm: PALETTE.studioWarm, cool: PALETTE.studioCool });
+    this.goldUniforms = { uGrain: this.ribbonUniforms.uGrain, uPeak: { value: SETTINGS.goldPeak } };
+    const metal = (options) => {
+      const material = new THREE.MeshStandardMaterial({ metalness: 1, envMap: this.studio.texture, ...options });
+      material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, this.goldUniforms);
+        shader.fragmentShader = goldFragmentHead + shader.fragmentShader.replace("#include <opaque_fragment>", `${goldFragmentBody}\n#include <opaque_fragment>`);
+      };
+      return material;
     };
+    const polished = metal({ color: PALETTE.gold, roughness: 0.16 });
+    const frosted = metal({ color: PALETTE.goldFrost, roughness: 0.34 });
+    const stone = metal({ color: PALETTE.plinth, metalness: 0.55, roughness: 0.32, envMapIntensity: 0.9 });
+    const hairline = new THREE.MeshBasicMaterial({ color: PALETTE.hairline });
+    const glow = buildGlow();
+    const pool = new THREE.MeshBasicMaterial({ map: glow.texture, color: PALETTE.rim, opacity: 0.2, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.moneyAssets = [polished, frosted, stone, hairline, pool, glow.texture, this.studio];
 
-    add(0.1, 1.3, 0.12); // axle
-    add(0.24, 0.1, -0.52);
-    add(0.2, 0.1, 0.72);
-    add(0.95, 0.07, -0.5, 300, 0.22);
-    add(1.06, 0.05, 0.7, 250, -0.18);
-    add(0.6, 0.06, -0.52, 280, -0.34);
-    add(0.5, 0.06, 0.72, 290, 0.4);
+    this.money.add(new THREE.Mesh(buildPlinthGeometry(), stone), new THREE.Mesh(buildInlayGeometry(), hairline), new THREE.Mesh(glow.geometry, pool));
+
+    // The coin faces the camera and turns about the line that is upright on
+    // screen, so it shows both faces in turn.
+    this.heroCoin = new THREE.Group();
+    this.heroCoin.position.set(0, coin.float, 0);
+    this.heroCoin.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upward, facing), upward, facing));
+    this.heroSpin = new THREE.Group();
+    // stand the two parts up: faces along z, sign upright along y
+    this.heroSpin.add(new THREE.Mesh(buildCoinBody().rotateX(Math.PI / 2), polished), new THREE.Mesh(buildCoinRelief().rotateX(Math.PI / 2), frosted));
+    this.heroCoin.add(this.heroSpin);
+
+    // The rings tumble slowly, each at its own pace, around the coin.
+    this.orbits = rings.map((def) => {
+      const pivot = new THREE.Group();
+      const mesh = new THREE.Mesh(buildRingGeometry(def), polished);
+      pivot.add(mesh);
+      this.heroCoin.add(pivot);
+      return { def, pivot, mesh };
+    });
+    this.money.add(this.heroCoin);
   }
 
   initDust() {
@@ -785,7 +819,13 @@ export default class HeroScene {
       if (!hovered && ribbon.lift < 1e-4) ribbon.lift = 0;
       ribbon.holder.position.set(Math.sin(ft * ribbon.freq.x + ribbon.phase.x) * amplitude, ribbon.lift, Math.sin(ft * ribbon.freq.z + ribbon.phase.z) * amplitude);
     }
-    for (let i = 0; i < this.spinners.length; i++) this.spinners[i].mesh.rotation.x += this.spinners[i].speed * dt * motion;
+    this.heroSpin.rotation.y += SETTINGS.coinSpin * dt * motion;
+    this.heroCoin.position.y = MONEY.coin.float + Math.sin(t * 0.9) * SETTINGS.coinBob * motion;
+    for (let i = 0; i < this.orbits.length; i++) {
+      const { def, pivot, mesh } = this.orbits[i];
+      pivot.rotation.set(def.tilt[0] + t * def.tumble[0] * motion, def.tilt[1] + t * def.tumble[1] * motion, 0);
+      mesh.rotation.z = t * def.travel * motion;
+    }
 
     // lights shimmer slightly out of phase with each other
     for (let i = 0; i < this.lights.length; i++) {
@@ -823,7 +863,7 @@ export default class HeroScene {
       object.geometry?.dispose();
     });
     this.hoverRibbons.forEach((ribbon) => ribbon.pick.geometry.dispose());
-    [this.ribbonMaterial, this.lightMaterial, this.dustMaterial, this.windMaterial, this.pickMaterial].forEach((material) => material.dispose());
+    [this.ribbonMaterial, this.lightMaterial, this.dustMaterial, this.windMaterial, this.pickMaterial, ...this.moneyAssets].forEach((asset) => asset.dispose());
     this.backdrop.dispose();
     this.lensPass.dispose();
     this.bloomPass.dispose();

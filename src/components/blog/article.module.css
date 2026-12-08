@@ -1,0 +1,359 @@
+/* An article page (/blog/<id>): the two columns under the picture.
+   See ArticleBody.jsx. */
+
+/* --- the two columns --------------------------------------------------------
+   One column on phones and tablets. From 1024px: the table of content on the
+   left and the article's card on the right, a little over half the width. */
+.layout {
+  display: grid;
+  gap: 2.2rem;
+}
+
+.aside {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 57.6%;
+    /* each column keeps its own height: the left one must be shorter than
+       the row for it to have room to stick */
+    align-items: start;
+    gap: 0;
+  }
+
+  /* The left column stays on screen while the article scrolls past it, and
+     lets go at the end of the row, which is as tall as the article.
+
+     The site header is not fixed (it scrolls away with the page), so nothing
+     has to be cleared: the column sticks to the top of the screen, and its
+     own padding keeps the words clear of the edge. That padding also lines
+     its heading up with the article's first line.
+
+     position: sticky stops working if anything around it clips its
+     overflow, so no wrapper of this column may be given overflow: hidden,
+     clip, auto or scroll. */
+  .aside {
+    position: sticky;
+    top: 0;
+    gap: 4rem;
+    padding: 3.7rem 3.2rem 2.5rem 0;
+  }
+}
+
+/* --- left column ----------------------------------------------------------- */
+
+.asideHeading {
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.tocList {
+  display: grid;
+  gap: 1.3rem;
+  margin-top: 1.9rem;
+}
+
+/* a section's line in the list: grey, with room on the left for the gold
+   dash that marks the section being read */
+.tocLink {
+  position: relative;
+  display: block;
+  padding-left: 1.5rem;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  color: #6b7382;
+  outline: none;
+  transition: color 0.25s ease;
+}
+
+.tocLink::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  /* the middle of the first line */
+  top: 0.7em;
+  width: 0.9rem;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background-color: var(--color-gold, #c9a44b);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.tocLink:hover,
+.tocLink:focus-visible,
+.tocLink[aria-current] {
+  color: var(--color-navy, #0b1428);
+}
+
+.tocLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.tocLink[aria-current] {
+  font-weight: 500;
+}
+
+.tocLink[aria-current]::before {
+  transform: scaleX(1);
+}
+
+.shareList {
+  display: flex;
+  gap: 0.9rem;
+  /* the first icon starts level with the heading, not half a button in */
+  margin: 1rem 0 0 -0.55rem;
+}
+
+/* a round button; it turns navy when pointed at */
+.shareLink {
+  display: flex;
+  width: 2.9rem;
+  height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-navy, #0b1428);
+  outline: none;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.shareLink svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.shareLink:hover {
+  background-color: var(--color-navy, #0b1428);
+  color: #fff;
+}
+
+.shareLink:focus-visible {
+  box-shadow: 0 0 0 2px rgba(11, 20, 40, 0.4);
+}
+
+@media (min-width: 1024px) {
+  .asideHeading {
+    font-size: 1.667rem;
+  }
+
+  .shareList {
+    margin-top: 1.4rem;
+  }
+}
+
+/* on phones and tablets the list sits in a box of its own above the article */
+@media (max-width: 1023.98px) {
+  .toc {
+    padding: 1.5rem 1.4rem 1.6rem;
+    border: 1px solid #ebedee;
+    border-radius: 0.9rem;
+  }
+
+  .tocList {
+    gap: 0.95rem;
+    margin-top: 1.1rem;
+  }
+
+  .share {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .shareList {
+    gap: 0.4rem;
+    margin: 0 -0.55rem 0 0;
+  }
+}
+
+/* --- the article's card ---------------------------------------------------- */
+
+.card {
+  min-width: 0;
+  padding: 1.9rem 1.4rem 1.6rem;
+  border-radius: 0.9rem;
+  background-color: #faf8f3;
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: 3.75rem 4rem 3.8rem;
+    border-radius: 1rem;
+  }
+}
+
+/* the words: paragraphs, headings, lists and the note box */
+.words {
+  font-size: 1.15rem;
+  line-height: 1.65;
+  color: #4a5468;
+}
+
+.words p {
+  margin-top: 1.15rem;
+}
+
+.words > p:first-child {
+  margin-top: 0;
+}
+
+.words h2,
+.words h3 {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-navy, #0b1428);
+  /* where a link from the table of content stops: this far above the heading */
+  scroll-margin-top: 3.9rem;
+}
+
+.words h2 {
+  margin-top: 2.9rem;
+  font-size: 1.45rem;
+  line-height: 1.3;
+}
+
+.words h3 {
+  margin-top: 2.2rem;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.words strong {
+  font-weight: 500;
+  color: var(--color-navy, #0b1428);
+}
+
+.bullets,
+.steps {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+}
+
+.bullets li,
+.steps li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+/* a small gold dot, level with the middle of the first line */
+.bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(0.825em - 0.19rem);
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background-color: var(--color-gold, #c9a44b);
+}
+
+.steps {
+  counter-reset: step;
+}
+
+.steps li {
+  padding-left: 2.6rem;
+  counter-increment: step;
+}
+
+/* the number, on a small white disc */
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: calc(0.825em - 0.875rem);
+  display: flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ece5d2;
+  border-radius: 50%;
+  background-color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-navy, #0b1428);
+}
+
+/* the note box: white, with a gold line down its left side */
+.words .note {
+  margin-top: 2.2rem;
+  padding: 1.25rem 1.3rem 1.3rem 1.35rem;
+  border-left: 3px solid #dcc27c;
+  border-radius: 0.3rem;
+  background-color: #fff;
+}
+
+@media (min-width: 1024px) {
+  .words {
+    font-size: 1.215rem;
+    line-height: 1.68;
+  }
+
+  .words p {
+    margin-top: 1.2rem;
+  }
+
+  .words > p:first-child {
+    margin-top: 0;
+  }
+
+  .words h2 {
+    margin-top: 3.7rem;
+    font-size: 1.667rem;
+  }
+
+  .words h3 {
+    margin-top: 2.9rem;
+    font-size: 1.39rem;
+  }
+
+  .bullets,
+  .steps {
+    gap: 0.9rem;
+    margin-top: 1.7rem;
+  }
+
+  .words .note {
+    margin-top: 2.9rem;
+    padding: 1.7rem 2rem 1.8rem 1.9rem;
+  }
+}
+
+/* --- the navy card at the end ---------------------------------------------- */
+
+.cta {
+  margin-top: 3.2rem;
+  padding: 2rem 1.5rem 2.1rem;
+  border-radius: 0.8rem;
+  background-image: linear-gradient(180deg, #17284e, #1d305e);
+  box-shadow: 0 0.6rem 1.6rem rgba(11, 20, 40, 0.12);
+}
+
+@media (min-width: 1024px) {
+  .cta {
+    margin-top: 6.2rem;
+    padding: 3.1rem 3.3rem 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tocLink,
+  .tocLink::before,
+  .shareLink {
+    transition: none;
+  }
+}

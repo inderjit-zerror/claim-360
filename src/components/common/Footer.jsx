@@ -26,7 +26,8 @@ const SOCIAL_ICONS = {
  */
 // pages whose last section is a white panel with rounded bottom corners: the
 // footer starts underneath it, so its dark shows behind the corners
-const TUCKED_UNDER = ["/", "/about", "/services", "/blog"];
+const TUCKED_UNDER = ["/", "/about", "/services", "/blog", "/faq"];
+// (an article, /blog/<id>, ends the same way: see data-tuck below)
 // pages that are dark from top to bottom and have no backdrop of their own:
 // there the footer's scene is pinned behind the whole page, and the page's
 // sections, which are see-through, lie over it
@@ -72,7 +73,7 @@ const Footer = () => {
   }, [behindPage]);
 
   return (
-    <div ref={rootRef} data-tuck={TUCKED_UNDER.includes(pathname)} data-behind={behindPage} className={`${styles.footer} font-sans`}>
+    <div ref={rootRef} data-tuck={TUCKED_UNDER.includes(pathname) || pathname.startsWith("/blog/")} data-behind={behindPage} className={`${styles.footer} font-sans`}>
       {/* pinned layers: the 3D scene, then a shade that keeps the text readable */}
       <div className={styles.pin} aria-hidden>
         <div ref={stageRef} className={styles.stage} data-ready={ready} />

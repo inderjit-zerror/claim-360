@@ -1,0 +1,231 @@
+/* The FAQ page (/faq): the two columns under the search box.
+   See FaqHelp.jsx. */
+
+/* --- phones and tablets: one column ----------------------------------------
+   The left column's two parts are placed one by one: the topics first, then
+   the questions, then the "talk to us" card. */
+.layout {
+  display: grid;
+  gap: 2.4rem;
+}
+
+/* the column itself steps aside, so its two parts can be ordered separately */
+.aside {
+  display: contents;
+}
+
+.topics {
+  order: 1;
+  min-width: 0;
+}
+
+.content {
+  order: 2;
+  min-width: 0;
+}
+
+.contact {
+  order: 3;
+}
+
+/* "TOPICS" */
+.label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a91a0;
+}
+
+/* the topics as a row of labels; it can be swiped sideways when they do not
+   all fit, right out to the edges of the screen */
+.topicList {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.9rem -1.25rem 0;
+  padding: 0 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topicList::-webkit-scrollbar {
+  display: none;
+}
+
+.topic {
+  display: flex;
+  height: 2.9rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1.1rem;
+  border: 1px solid #ebedee;
+  border-radius: 999px;
+  background-color: #faf8f3;
+  font-size: 1.04rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #4a5468;
+  outline: none;
+  transition:
+    color 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.count {
+  font-size: 0.95rem;
+  color: #8a91a0;
+  transition: color 0.25s ease;
+}
+
+.topic:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* the topic being read */
+.topic[aria-current] {
+  border-color: var(--color-navy, #0b1428);
+  background-color: var(--color-navy, #0b1428);
+  color: #fff;
+}
+
+.topic[aria-current] .count {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* the "talk to us" card: cream, with a photo, a few words and a button */
+.contact {
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem;
+  border-radius: 0.6rem;
+  background-color: #f6f1e2;
+}
+
+.photo {
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background-color: #4e697e;
+}
+
+/* The site switches text selection off everywhere (globals.css). A box you
+   type in needs it back: without it Safari will not let you type at all. */
+.search {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* the search box draws its own look: hide the browser's clear button */
+.search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* --- from 1024px: two columns ---------------------------------------------- */
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: 23.6rem minmax(0, 57.7%);
+    justify-content: space-between;
+    /* each column keeps its own height: the left one must be shorter than
+       the row for it to have room to stick */
+    align-items: start;
+    gap: 0;
+  }
+
+  /* The left column stays on screen while the questions scroll past it, and
+     lets go at the end of the row, which is as tall as the questions.
+
+     The site header is not fixed (it scrolls away with the page), so nothing
+     has to be cleared: the column sticks a little below the top of the
+     screen. It is never taller than the screen: when the screen is too low
+     for all of it, the photo gives way (see .photo below).
+
+     position: sticky stops working if anything around it clips its
+     overflow, so no wrapper of this column may be given overflow: hidden,
+     clip, auto or scroll. */
+  .aside {
+    position: sticky;
+    top: 2.4rem;
+    display: flex;
+    max-height: calc(100vh - 2.4rem);
+    max-height: calc(100svh - 2.4rem);
+    flex-direction: column;
+    padding-bottom: 1.6rem;
+  }
+
+  .topics,
+  .content,
+  .contact {
+    order: 0;
+  }
+
+  .topics {
+    flex: none;
+  }
+
+  /* the topics as a list, one under the other */
+  .topicList {
+    display: block;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .topic {
+    height: 3.37rem;
+    justify-content: space-between;
+    padding: 0 1.4rem 0 0.8rem;
+    border: 0;
+    /* room for the gold bar that marks the topic being read */
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background-color: transparent;
+    font-size: 1.15rem;
+    white-space: normal;
+    color: #6b7382;
+  }
+
+  .topic:hover {
+    color: var(--color-navy, #0b1428);
+  }
+
+  .topic[aria-current] {
+    border-color: transparent;
+    border-left-color: var(--color-gold, #c9a44b);
+    background-color: transparent;
+    font-weight: 500;
+    color: var(--color-navy, #0b1428);
+  }
+
+  .topic[aria-current] .count {
+    color: #6b7382;
+  }
+
+  .contact {
+    min-height: 0;
+    flex: 0 1 auto;
+    margin-top: 4rem;
+    padding: 1.6rem 1.6rem 1.55rem;
+  }
+
+  /* square when there is room (the card's inner width), shorter on a low
+     screen, where it is the one part of the column that can give way */
+  .photo {
+    width: 100%;
+    height: auto;
+    min-height: 10rem;
+    flex: 0 1 20.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topic,
+  .count {
+    transition: none;
+  }
+}

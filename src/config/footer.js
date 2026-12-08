@@ -40,7 +40,7 @@ export const FOOTER_COLUMNS = [
   {
     title: "Resources",
     links: [
-      { label: "FAQs", href: "/#faqs" },
+      { label: "FAQs", href: "/faq" },
       { label: "Investor Search", href: "/investor-search" },
       { label: "Privacy Policy", href: "/privacy-policy" },
       { label: "Terms of Service", href: "/terms-of-service" },

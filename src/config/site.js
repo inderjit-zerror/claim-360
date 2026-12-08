@@ -60,6 +60,13 @@ export const siteRoutes = [
     priority: 0.7,
   },
   {
+    path: "/faq",
+    label: "FAQs",
+    title: "FAQs",
+    description: "",
+    priority: 0.6,
+  },
+  {
     path: "/contact",
     label: "Contact",
     title: "Contact",

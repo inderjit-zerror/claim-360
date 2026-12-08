@@ -39,10 +39,31 @@ export const ribbonFragmentBody = /* glsl */ `
   outgoingLight *= 1.0 + uGrain * (heroGrain - 0.62);
 `;
 
+// --- gold: patched into MeshStandardMaterial ---------------------------------
+// Keeps a glint from burning out to white (its colour is kept, only its
+// strength is capped) and adds a little of the ribbons' print grain.
+
+export const goldFragmentHead = /* glsl */ `
+  uniform float uGrain;
+  uniform float uPeak;
+
+  float goldHash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+`;
+
+export const goldFragmentBody = /* glsl */ `
+  float goldTop = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+  outgoingLight *= min(1.0, uPeak / max(goldTop, 0.0001));
+  outgoingLight *= 1.0 + uGrain * 0.4 * (goldHash(floor(gl_FragCoord.xy)) - 0.62);
+`;
+
 // --- pulses of light that run along the middle of each ribbon ---------------
 // Each strip keeps its own clock, cut into slots. One pulse is launched per
 // slot, a random moment into it, and crosses the whole strip from the camera
-// end to the coil.
+// end to the plinth.
 
 export const lightVertex = /* glsl */ `
   attribute vec3 aSeed; // strip id, slot length, clock offset

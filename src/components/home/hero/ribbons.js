@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { MONEY } from "./money";
 
 // Procedural geometry for the hero.
 //
@@ -7,7 +8,8 @@ import * as THREE from "three";
 // down into a valley, over a low crest and then down past the camera. The
 // camera sits just in front of the low crest and looks along the bundle, so
 // the low crests read as arches and everything behind them sinks into fog.
-// At the far end every ribbon rolls up into a coil around a shared axle.
+// At the far end every ribbon runs into the side of the plinth that carries
+// the coins (see money.js).
 
 const DEG = Math.PI / 180;
 const STEP = 0.055; // centreline sampling distance, world units
@@ -29,8 +31,11 @@ const PROFILE = [
 ];
 const FLOOR = -3.0;
 
-// Axle the coils wrap around (it runs along x).
+// Where the camera ends up looking at the end of the fly-through.
 export const HUB = new THREE.Vector3(0.1, -2.2, 38.2);
+// Middle of the top face of the plinth the coins stand on. It is tall enough
+// that every ribbon, raised or not, meets its side wall.
+export const PLINTH = new THREE.Vector3(HUB.x, FLOOR + 0.46, HUB.z);
 
 // lane: the strip of x the ribbon occupies. raise: how far the whole ribbon
 // sits above the shared profile. hover: whether it floats and lifts under
@@ -74,7 +79,7 @@ function resample(points) {
   return out;
 }
 
-// Full centreline of one ribbon, from the end by the camera to its coil.
+// Full centreline of one ribbon, from the end by the camera to the plinth.
 export function buildCenterline(def) {
   const x = (def.lane[0] + def.lane[1]) / 2;
   const width = def.lane[1] - def.lane[0];
@@ -90,23 +95,14 @@ export function buildCenterline(def) {
     }
   });
 
-  // 2. flat run along the floor, then the coil: the ribbon meets the bottom
-  // of its circle and winds inwards
-  const radius = HUB.y - (FLOOR + def.raise);
-  const pitch = THICKNESS + 0.05; // gap between turns
-  const turns = 1.2 + (0.8 - radius) * 0.6;
-  raw.push(new THREE.Vector3(x, FLOOR + def.raise, HUB.z));
-  const sweep = Math.PI * 2 * turns;
-  for (let a = 4 * DEG; a < sweep; a += 4 * DEG) {
-    const r = radius - (pitch * a) / (Math.PI * 2);
-    const theta = -Math.PI / 2 + a;
-    raw.push(new THREE.Vector3(x, HUB.y + r * Math.sin(theta), HUB.z + r * Math.cos(theta)));
-  }
+  // 2. flat run along the floor, ending just inside the wall of the plinth
+  const reach = Math.sqrt(MONEY.plinth.radius ** 2 - (x - PLINTH.x) ** 2);
+  raw.push(new THREE.Vector3(x, FLOOR + def.raise, PLINTH.z - reach + 0.08));
 
   return finishLine(resample(raw), width, THICKNESS);
 }
 
-// A hoop around the hub axle. arc < 360 leaves a gap.
+// A hoop standing in a plane of constant x. arc < 360 leaves a gap.
 export function buildRingLine(radius, width, thickness, arc = 360) {
   const points = [];
   const closed = arc >= 360;
@@ -243,7 +239,7 @@ export function buildRibbonGeometry(line) {
 }
 
 // A hairline strip down the middle of the outer face. It carries the pulses
-// of light; uv.y runs from 0 at the camera end to 1 at the coil.
+// of light; uv.y runs from 0 at the camera end to 1 at the plinth.
 export function buildLightGeometry(line, seeds) {
   const n = line.points.length;
   const position = new Float32Array(n * 2 * 3);

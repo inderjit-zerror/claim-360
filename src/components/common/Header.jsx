@@ -10,7 +10,7 @@ import { NAV_CTA, NAV_LINKS, NAV_LOGIN } from "@/config/navigation";
 // pages that open with a dark, full-screen hero: the bar lies over it
 const OVER_HERO = ["/", "/about", "/contact"];
 // pages that open on white: the bar lies over the page too, in dark colours
-const OVER_LIGHT = ["/services", "/blog"];
+const OVER_LIGHT = ["/services", "/blog", "/faq"];
 
 // The bar's colours: white on the dark pages, navy on the white ones.
 // Everything else about the bar (sizes, spacing, behaviour) is the same.
@@ -81,7 +81,8 @@ const Header = () => {
   // background of its own, and on pages that open on white it lies over the
   // page in dark colours. The other pages have neither behind it, so there
   // it takes its own navy strip above the content.
-  const overLight = OVER_LIGHT.includes(pathname);
+  // an article (/blog/<id>) opens on white too, like the list of articles
+  const overLight = OVER_LIGHT.includes(pathname) || pathname.startsWith("/blog/");
   const overPage = overLight || OVER_HERO.includes(pathname);
   const placement = overPage ? "absolute inset-x-0 top-0" : "relative";
   const surface = mobileOpen ? "bg-[#060d1e]/95 backdrop-blur-md" : overPage ? "bg-transparent" : "bg-[#060d1e]";

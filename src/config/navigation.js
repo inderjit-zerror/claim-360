@@ -13,6 +13,7 @@ export const NAV_LINKS = [
   },
   { label: "Testimonials", href: "/testimonials" },
   { label: "Blog", href: "/blog" },
+  { label: "FAQs", href: "/faq" },
   { label: "Contact us", href: "/contact" },
 ];
 

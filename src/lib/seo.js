@@ -23,7 +23,8 @@ export function createMetadata({
   noIndex = false,
 } = {}) {
   const url = absoluteUrl(path);
-  const imageUrl = absoluteUrl(image);
+  // a picture kept on another server already has its full address
+  const imageUrl = /^https?:\/\//.test(image) ? image : absoluteUrl(image);
   const pageTitle = title || siteConfig.name;
 
   return {

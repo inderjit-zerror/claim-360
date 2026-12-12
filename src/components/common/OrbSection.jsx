@@ -23,9 +23,11 @@ import OrbBackdrop from "./OrbBackdrop";
  *
  * radius: size of the sphere on wide screens (default: orbConfig.js)
  * eager:  true for a section at the very top of a page (see OrbBackdrop.jsx)
+ * backdrop: the component drawn behind the section. Leave it out for the
+ *         glass sphere; /home-v2 passes its own (home-v2/services/SealBackdrop.jsx)
  * Every other prop (id, className, aria-...) goes onto the <section>.
  */
-const OrbSection = ({ radius, eager = false, children, ...rest }) => {
+const OrbSection = ({ radius, eager = false, backdrop: Backdrop = OrbBackdrop, children, ...rest }) => {
   const rootRef = useRef(null);
   const [lite, setLite] = useState(false);
 
@@ -35,7 +37,7 @@ const OrbSection = ({ radius, eager = false, children, ...rest }) => {
   return (
     <section ref={rootRef} data-lite={lite} style={{ "--orb-background": ORB_PALETTE.background }} {...rest}>
       {/* from quality level 3 down the device is slow */}
-      <OrbBackdrop scrollRef={rootRef} radius={radius} eager={eager} onQuality={(level) => setLite(level >= 3)} />
+      <Backdrop scrollRef={rootRef} radius={radius} eager={eager} onQuality={(level) => setLite(level >= 3)} />
       {children}
     </section>
   );

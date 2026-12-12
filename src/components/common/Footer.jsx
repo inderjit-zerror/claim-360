@@ -6,7 +6,11 @@ import { usePathname } from "next/navigation";
 import { Link } from "next-view-transitions";
 import { RiFacebookCircleFill, RiInstagramLine, RiTwitterXLine, RiYoutubeFill } from "@remixicon/react";
 import Button from "@/components/common/Button";
-import { leaveScene, showSceneIn } from "@/components/home/hero/sharedScene";
+import * as ribbonScene from "@/components/home/hero/sharedScene";
+import { FOOTER_FRAME as COIN_FRAME } from "@/components/home-v2/hero/config";
+import * as coinScene from "@/components/home-v2/hero/sharedScene";
+import { FOOTER_FRAME as SILK_FRAME } from "@/components/home-v3/hero/config";
+import * as silkScene from "@/components/home-v3/hero/sharedScene";
 import { isRemote, unsplashLoader } from "@/components/home/shared/images";
 import { FOOTER_COLUMNS, FOOTER_CTA, FOOTER_LEGAL, FOOTER_OFFICES, FOOTER_SCENE_FRAME, FOOTER_SOCIALS, FOOTER_TAGLINE } from "@/config/footer";
 import styles from "./footer.module.css";
@@ -26,12 +30,20 @@ const SOCIAL_ICONS = {
  */
 // pages whose last section is a white panel with rounded bottom corners: the
 // footer starts underneath it, so its dark shows behind the corners
-const TUCKED_UNDER = ["/", "/about", "/services", "/blog", "/faq"];
+const TUCKED_UNDER = ["/", "/home-v2", "/home-v3", "/about", "/services", "/blog", "/faq"];
 // (an article, /blog/<id>, ends the same way: see data-tuck below)
 // pages that are dark from top to bottom and have no backdrop of their own:
 // there the footer's scene is pinned behind the whole page, and the page's
 // sections, which are see-through, lie over it
 const BEHIND_PAGE = ["/contact"];
+// the 3D the footer borrows: the home page's ribbons, except on the pages
+// that show another version of the 3D, where it is that page's own hero scene
+// (the field of coins, the silk ribbons)
+const FIRST_3D = { scene: ribbonScene, frame: FOOTER_SCENE_FRAME };
+const OTHER_3D = {
+  "/home-v2": { scene: coinScene, frame: COIN_FRAME },
+  "/home-v3": { scene: silkScene, frame: SILK_FRAME },
+};
 
 const Footer = () => {
   const rootRef = useRef(null);
@@ -39,11 +51,14 @@ const Footer = () => {
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
   const behindPage = BEHIND_PAGE.includes(pathname);
+  const version = Object.hasOwn(OTHER_3D, pathname) ? pathname : "";
 
   useEffect(() => {
     const root = rootRef.current;
     const stage = stageRef.current;
-    const ask = () => showSceneIn(stage, { scrollElement: root, frame: FOOTER_SCENE_FRAME, always: behindPage, onReady: () => setReady(true) });
+    const { scene, frame } = OTHER_3D[version] || FIRST_3D;
+    const { showSceneIn, leaveScene } = scene;
+    const ask = () => showSceneIn(stage, { scrollElement: root, frame, always: behindPage, onReady: () => setReady(true) });
     let idle = 0;
     let nearby = null;
 
@@ -70,7 +85,7 @@ const Footer = () => {
       // the next page asks afresh, and fades the scene in when it has it
       setReady(false);
     };
-  }, [behindPage]);
+  }, [behindPage, version]);
 
   return (
     <div ref={rootRef} data-tuck={TUCKED_UNDER.includes(pathname) || pathname.startsWith("/blog/")} data-behind={behindPage} className={`${styles.footer} font-sans`}>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { PALETTE, SETTINGS } from "./hero/config";
 import HeroDots from "./hero/HeroDots";
-import { leaveScene, sceneIn, showSceneIn } from "./hero/sharedScene";
+import * as ribbonScene from "./hero/sharedScene";
 import styles from "./hero/hero.module.css";
 
 const RING_RADIUS = 71; // in the 150 x 150 cursor viewBox
@@ -18,8 +18,15 @@ const INTERACTIVE = "a, button, input, select, textarea, label, [role='button'],
  * children   content for the first screen (laid over the scene)
  * dots       show the interactive dot grid at the foot of the hero
  * holdCursor show the click-and-hold ring and enable the fly-through
+ *
+ * The last three are only passed by the home-v2 page, which shows a different
+ * 3D scene behind the same hero. Left out, the hero is exactly as before.
+ * scene        the module that shares a 3D scene between the hero and the
+ *              footer (default: the ribbons, hero/sharedScene.js)
+ * palette      { background, accent } of that scene
+ * holdDuration seconds the click-and-hold ring takes to fill
  */
-const Hero = ({ children, dots = true, holdCursor = true }) => {
+const Hero = ({ children, dots = true, holdCursor = true, scene = ribbonScene, palette = PALETTE, holdDuration = SETTINGS.holdDuration }) => {
   const rootRef = useRef(null);
   const stageRef = useRef(null);
   const cursorRef = useRef(null);
@@ -38,7 +45,7 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
     // a quiet moment, so the text and navbar never wait for it.
     let idle = 0;
     const cancelIdle = () => (window.cancelIdleCallback ? window.cancelIdleCallback(idle) : window.clearTimeout(idle));
-    const ask = () => showSceneIn(stage, { scrollElement: root, onReady: () => setReady(true) });
+    const ask = () => scene.showSceneIn(stage, { scrollElement: root, onReady: () => setReady(true) });
     const nearby = new IntersectionObserver(
       ([entry]) => {
         cancelIdle();
@@ -51,7 +58,7 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
     const leave = () => {
       nearby.disconnect();
       cancelIdle();
-      leaveScene(stage);
+      scene.leaveScene(stage);
     };
 
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -97,9 +104,9 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       root.dataset.holding = "true";
       cursor.dataset.holding = "true";
       cursor.dataset.visible = "true";
-      sceneIn(stage)?.press();
+      scene.sceneIn(stage)?.press();
       gsap.killTweensOf(progress);
-      gsap.fromTo(progress, { strokeDashoffset: CIRCUMFERENCE }, { strokeDashoffset: 0, duration: SETTINGS.holdDuration, ease: "none" });
+      gsap.fromTo(progress, { strokeDashoffset: CIRCUMFERENCE }, { strokeDashoffset: 0, duration: holdDuration, ease: "none" });
     };
 
     const endHold = () => {
@@ -107,7 +114,7 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       holding = false;
       root.dataset.holding = "false";
       cursor.dataset.holding = "false";
-      sceneIn(stage)?.release();
+      scene.sceneIn(stage)?.release();
       gsap.killTweensOf(progress);
       gsap.to(progress, { strokeDashoffset: CIRCUMFERENCE, duration: 0.6, ease: "power3.out" });
     };
@@ -136,14 +143,14 @@ const Hero = ({ children, dots = true, holdCursor = true }) => {
       gsap.ticker.remove(follow);
       gsap.killTweensOf(progress);
     };
-  }, [holdCursor]);
+  }, [holdCursor, scene, holdDuration]);
 
   return (
     <section
       ref={rootRef}
       className={styles.hero}
       data-holding="false"
-      style={{ backgroundColor: PALETTE.background, "--hero-accent": PALETTE.accent }}
+      style={{ backgroundColor: palette.background, "--hero-accent": palette.accent }}
     >
       {/* pinned layers: the 3D scene, then a vignette and fine dot screen over it */}
       <div className={styles.pin} aria-hidden>

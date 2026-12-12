@@ -18,8 +18,9 @@ const ARROW =
  * cards first, then whatever the page puts under it. The home page passes
  * `how`, the introduction to "How it works"; the About page passes its own
  * block as children (anything in it marked data-reveal fades in like the rest).
+ * `backdrop` swaps the sphere for another 3D backdrop (see OrbSection.jsx).
  */
-const ServicesSection = ({ heading, cta, services, how, children }) => {
+const ServicesSection = ({ heading, cta, services, how, backdrop, children }) => {
   const trackRef = useRef(null);
   const goalRef = useRef(null); // where the carousel is heading while it slides
   const [atStart, setAtStart] = useState(true);
@@ -76,7 +77,7 @@ const ServicesSection = ({ heading, cta, services, how, children }) => {
   return (
     // the shell pins the 3D sphere behind everything, fades in what is marked
     // data-reveal and, on a slow device, has the cards drop their frosted glass
-    <OrbSection id="services" aria-labelledby="services-heading" className={`${styles.section} font-sans`}>
+    <OrbSection id="services" aria-labelledby="services-heading" className={`${styles.section} font-sans`} backdrop={backdrop}>
       <div className="relative z-10 pb-[4.2rem] pt-[4.5rem] lg:pt-[6.73rem]">
         {/* heading on the left, button and arrows on the right */}
         <div className="flex flex-col gap-[2rem] px-[var(--edge)] lg:flex-row lg:items-end lg:justify-between">

@@ -28,7 +28,7 @@ export const MONEY = {
 // Spin outlines around the y axis. Each run is a list of [radius, height]
 // points; a run is smooth along its length and meets the next run in a hard
 // edge. Runs are drawn with the outside on their right-hand side.
-function lathe(runs, segments) {
+export function lathe(runs, segments) {
   const position = [];
   const normal = [];
   const index = [];
@@ -73,7 +73,7 @@ const mirrored = (runs) => runs.map((run) => run.map(([r, y]) => [r, -y]).revers
 
 // The milled edge of a coin. The wall itself is a plain cylinder; the grooves
 // are in the way each narrow facet leans, which is all a reflection needs.
-function reededWall(radius, bottom, top, teeth) {
+export function reededWall(radius, bottom, top, teeth) {
   const position = [];
   const normal = [];
   const index = [];
@@ -92,7 +92,7 @@ function reededWall(radius, bottom, top, teeth) {
 }
 
 // Merge parts that may or may not be indexed and may or may not carry uvs.
-function join(parts) {
+export function join(parts) {
   const plain = parts.map((part) => {
     const geometry = part.index ? part.toNonIndexed() : part;
     geometry.deleteAttribute("uv");
@@ -161,7 +161,7 @@ function rupeeStrokes() {
 
 // The sign, raised by `depth`. It comes out lying in the x/z plane with its
 // base at y = 0, reading correctly from above.
-function buildSymbol(size, depth) {
+export function buildSymbol(size, depth) {
   const pen = 0.088 * size;
   const edge = depth * 0.22;
   const shapes = rupeeStrokes().map((stroke) =>
